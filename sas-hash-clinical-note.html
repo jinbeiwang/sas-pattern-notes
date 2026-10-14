@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAS Pattern Note — SAS Hash 对象：定义、查找、装载与输出</title>
+<title>SAS Hash 对象的系统化用法：定义、键值查找、数据装载与输出</title>
 <style>
   :root{
     --ink:#17181a;
@@ -13,7 +13,10 @@
     --rule-soft:#eaeef2;
     --accent:#1b4f8a;
     --accent-soft:#eef3f8;
-    --ok:#2b6b45;      --ok-bg:#f2f8f4;
+    --emerald:#0f7b5f; --emerald-soft:#f0f7f4;
+    /* a pass is a conclusion, and conclusions are emerald — two greens a few
+       degrees apart would read as a mistake */
+    --ok:var(--emerald);      --ok-bg:var(--emerald-soft);
     --cav:#8a5a00;     --cav-bg:#fdf7ec;
     --bad:#9a2b2b;     --bad-bg:#fdf3f3;
     --code-bg:#f7f8f9;
@@ -23,14 +26,19 @@
   body{
     margin:0; padding:0 24px 96px;
     background:#ffffff; color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
-    font-size:15px; line-height:1.66;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.75;
     -webkit-font-smoothing:antialiased;
   }
   .page{max-width:880px;margin:0 auto;}
 
   /* ---------- masthead ---------- */
-  header.mast{padding:52px 0 20px;border-bottom:2px solid var(--ink);}
+  header.mast{position:relative;padding:52px 0 22px;}
+  /* the one place the two hues meet, half and half — indigo for the left,
+     emerald for the right. Drawn as a background bar so the hard stop lands
+     cleanly, and the extra 2px of padding absorbs the border it replaces. */
+  header.mast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,var(--accent) 0 50%,var(--emerald) 50% 100%);}
   .kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px;}
   h1{font-size:31px;line-height:1.22;letter-spacing:-.015em;margin:0 0 14px;font-weight:700;}
   .deck{font-size:16.5px;line-height:1.55;color:var(--muted);margin:0 0 22px;max-width:760px;}
@@ -38,6 +46,7 @@
   .meta-row b{color:var(--ink);font-weight:600;}
 
   /* ---------- sections ---------- */
+  /* no ornament: the numeral and the 56px of space above it carry the hierarchy */
   h2{font-size:20px;margin:56px 0 6px;font-weight:700;letter-spacing:-.01em;}
   h2 .n{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums;}
   h2 + .lede{color:var(--muted);font-size:14.5px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid var(--rule-soft);}
@@ -47,6 +56,11 @@
   a{color:var(--accent);}
   ul,ol{margin:11px 0;padding-left:22px;}
   li{margin:5px 0;}
+  /* a list is an enumeration of findings */
+  li::marker{color:var(--emerald);}
+  ol li::marker{font-weight:600;}
+  blockquote{margin:16px 0;padding:2px 0 2px 18px;border-left:2px solid var(--emerald);
+             color:var(--muted);font-style:italic;}
   code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
        font-size:12.6px;background:#f0f2f4;border:1px solid #e2e6ea;border-radius:3px;padding:1px 4px;}
 
@@ -62,18 +76,18 @@
   table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.4px;}
   thead th{
     text-align:left;padding:9px 12px 8px;font-weight:700;font-size:12.4px;
-    border-top:1.8px solid var(--ink);border-bottom:1px solid var(--ink);
-    background:none;color:var(--ink);vertical-align:bottom;
+    border-top:2px solid var(--emerald);border-bottom:1px solid var(--emerald);
+    background:var(--emerald-soft);color:var(--ink);vertical-align:bottom;
   }
   tbody td{padding:9px 12px;border-bottom:1px solid var(--rule-soft);vertical-align:top;}
-  tbody tr:last-child td{border-bottom:1.8px solid var(--ink);}
+  tbody tr:last-child td{border-bottom:2px solid var(--emerald);}
   td code,th code{font-size:12px;}
   .num{font-variant-numeric:tabular-nums;white-space:nowrap;}
 
   /* ---------- status pills ---------- */
   .pill{display:inline-block;font-size:10.6px;font-weight:700;letter-spacing:.07em;
         text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid;white-space:nowrap;}
-  .ok{color:var(--ok);background:var(--ok-bg);border-color:#c4ddcd;}
+  .ok{color:var(--ok);background:var(--ok-bg);border-color:#c2ddd4;}
   .cav{color:var(--cav);background:var(--cav-bg);border-color:#e8d3a8;}
   .bad{color:var(--bad);background:var(--bad-bg);border-color:#ecc4c4;}
 
@@ -84,6 +98,9 @@
   .box.note .t{color:var(--accent);}
   .box.finding{background:#fff;border:1px solid var(--rule);border-left:3px solid var(--cav);}
   .box.finding .t{color:var(--cav);}
+  /* the block a reader is meant to leave with */
+  .box.takeaway{background:#fff;border:1px solid var(--rule);border-left:3px solid var(--emerald);}
+  .box.takeaway .t{color:var(--emerald);}
   .box p:first-of-type{margin-top:0;}
   .box p:last-child{margin-bottom:0;}
 
@@ -91,12 +108,27 @@
   figure{margin:26px 0;}
   figure svg{width:100%;height:auto;display:block;}
   figcaption{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.55;padding-top:10px;border-top:1px solid var(--rule-soft);}
-  figcaption b{color:var(--ink);}
+  /* the figure number is a citation; the metadata labels are provenance */
+  figcaption b{color:var(--emerald);}
+  .meta-row b{color:var(--emerald);}
+  /* a note writes [doc], [lit] or [实践] inside an <em class="ev"> and the tag
+     reads as a tag instead of as emphasis — the wash is what makes it survive
+     being read past */
+  em.ev{font-style:normal;font-weight:600;color:var(--emerald);letter-spacing:.01em;
+        background:var(--emerald-soft);border-radius:3px;padding:1px 5px;}
 
   /* ---------- misc ---------- */
   .small{font-size:12.8px;color:var(--muted);}
   hr{border:none;border-top:1px solid var(--rule-soft);margin:34px 0;}
-  footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--rule-soft);font-size:12.6px;color:var(--faint);}
+  /* bookends the note in the second hue, at the weight of the table rules */
+  footer{margin-top:64px;padding-top:18px;border-top:2px solid var(--emerald);
+         font-size:12.6px;color:var(--faint);}
+
+  /* ---------- print: backgrounds do not print unless asked ---------- */
+  @media print{
+    thead th{background:transparent;}
+    header.mast::after{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  }
 </style>
 
 <!-- @@SPN-SHELL:CSS:BEGIN@@ -->
@@ -105,7 +137,8 @@
    SAS Pattern Note — collapsible left-hand contents shell
    Appended to a note's own <style> block by scripts/add_toc_shell.py.
    Assumes the note defines these custom properties (falls back if not):
-     --ink --muted --faint --rule --rule-soft --accent --accent-soft
+     --ink --muted --faint --rule --rule-soft
+     --accent --accent-soft --emerald --emerald-soft
    ========================================================================== */
 
 :root { --sbw: 272px; }
@@ -135,22 +168,32 @@
 }
 .spn-toc::-webkit-scrollbar { width: 8px; }
 .spn-toc::-webkit-scrollbar-thumb { background: #dbe1e8; border-radius: 4px; }
+/* the panel's title keeps a short emerald tick. It is the only mark of its kind
+   left on the page, which is what makes it read as the drawer's own starting point */
 .spn-toc-title {
+  position: relative;
   margin: 0 0 12px; padding-left: 10px;
   font-size: 10.6px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
   color: var(--faint, #8b949e);
+}
+.spn-toc-title::before {
+  content: ""; position: absolute; top: -9px; left: 10px;
+  width: 18px; height: 3px; border-radius: 2px;
+  background: var(--emerald, #0f7b5f);
 }
 .spn-toc-nav { font-size: 12.9px; line-height: 1.42; }
 .spn-toc-nav a {
   display: block; text-decoration: none; color: var(--muted, #5b6570);
   padding: 4px 10px; border-left: 2px solid transparent; border-radius: 0 3px 3px 0;
 }
-.spn-toc-nav a:hover { color: var(--accent, #1b4f8a); background: #f6f8fa; }
+/* inside the panel the second hue means "here" — the entry you are pointing at,
+   or the one you are reading. Navigation itself stays indigo (the trigger). */
+.spn-toc-nav a:hover { color: var(--emerald, #0f7b5f); background: var(--emerald-soft, #f0f7f4); }
 .spn-toc-nav a.spn-h3 { padding-left: 24px; font-size: 12.2px; }
 .spn-toc-nav a.spn-h2 { font-weight: 600; color: var(--ink, #17181a); }
 .spn-toc-nav a.active {
-  color: var(--accent, #1b4f8a); font-weight: 600; background: var(--accent-soft, #eef3f8);
-  border-left-color: var(--accent, #1b4f8a);
+  color: var(--emerald, #0f7b5f); font-weight: 600; background: var(--emerald-soft, #f0f7f4);
+  border-left-color: var(--emerald, #0f7b5f);
 }
 .spn-toc-foot {
   margin-top: 22px; padding: 12px 10px 0;
@@ -205,6 +248,12 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
 <!-- @@SPN-SHELL:DOM:END@@ -->
 
 
+<!-- ==========================================================================
+     SAS PATTERN NOTE — skeleton
+     Replace the masthead, the callout below, and sections 1-6 with your own
+     content. Keep the class names; the stylesheet and the contents sidebar
+     both key off them. Delete these HTML comment blocks when you are done.
+     ========================================================================== -->
 
 <div class="page">
 
@@ -225,7 +274,7 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
   <p class="small">这是一份<strong>语言用法参考</strong>，不是某个研究项目的交付物：研究编号与方案号一律写作 <code>NNNN</code>，
   数据集与变量名使用 CDISC 标准名（<code>USUBJID</code>、<code>PARAMCD</code>、<code>ADT</code>、<code>AVAL</code>、
   <code>AESEQ</code>、<code>CMSEQ</code> 等），公司环境、库名与路径均已剥离。凡涉及 SAS 语言行为的断言，均在正文中以
-  <em>[doc]</em>（官方文档）或 <em>[lit]</em>（文献作者陈述）标记出处；凡属工程判断者标 <em>[实践]</em>。
+  <em class="ev">[doc]</em>（官方文档）或 <em class="ev">[lit]</em>（文献作者陈述）标记出处；凡属工程判断者标 <em class="ev">[实践]</em>。
   本文不包含任何受试者级数据，也没有可复核的衍生结果。</p>
 </div>
 
@@ -301,7 +350,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     <polygon points="332,79 326,76 326,82" fill="#8b949e"/>
     <line x1="460" y1="79" x2="480" y2="79" stroke="#1b4f8a" stroke-width="1.4"/>
     <polygon points="480,79 474,76 474,82" fill="#1b4f8a"/>
-
     <text x="16" y="152" font-size="10.5" letter-spacing=".1em" fill="#8b949e">主表逐行 — 每迭代一次</text>
     <rect x="16" y="160" width="176" height="22" rx="4" fill="#ffffff" stroke="#c9d2dc"/>
     <text x="104" y="175" text-anchor="middle" font-size="11.5" fill="#17181a">set 主表</text>
@@ -325,7 +373,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
 <pre><code><span class="kw">data</span> adlb_enr(drop = rc hit);
   <span class="cm">/* (1) 借壳定型：把将被 hash 读入的变量属性先写死在本 DATA 步里 */</span>
   <span class="kw">if</span> 0 <span class="kw">then set</span> adsl(keep = usubjid age sex armcd trtsdt);
-
   <span class="cm">/* (2) 只实例化一次；DEFINEDONE 时才真正读取 adsl */</span>
   <span class="kw">if</span> _n_ = 1 <span class="kw">then do</span>;
     <span class="kw">declare</span> hash h(dataset: <span class="mk">'adsl'</span>, hashexp: <span class="mk">8</span>, duplicate: <span class="mk">'e'</span>);
@@ -334,7 +381,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     h.definedone();
     <span class="kw">call missing</span>(usubjid, age, sex, armcd, trtsdt);   <span class="cm">/* 避开 uninitialized 提示 */</span>
   <span class="kw">end</span>;
-
   <span class="cm">/* (3) 主表逐行驱动 */</span>
   <span class="kw">set</span> adlb_raw;
   <span class="kw">call missing</span>(age, sex, armcd, trtsdt);            <span class="cm">/* 清掉上一行的残留 */</span>
@@ -426,7 +472,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     h_fas.definedone();
     <span class="kw">call missing</span>(usubjid);
   <span class="kw">end</span>;
-
   <span class="kw">set</span> dm(keep = usubjid siteid age sex);
   fasfl = <span class="kw">ifc</span>(h_fas.check() = <span class="mk">0</span>, <span class="mk">'Y'</span>, <span class="mk">'N'</span>);   <span class="cm">/* check 不回写任何数据变量 */</span>
   <span class="kw">keep</span> usubjid siteid age sex fasfl;
@@ -449,7 +494,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     a.definedone();
     <span class="kw">call missing</span>(usubjid, age, sex, armcd, trtsdt);
   <span class="kw">end</span>;
-
   <span class="kw">set</span> adlb_raw;
   <span class="cm">/* 每次 find 之前先把自己清零：这一行的性价比高于全篇任何一处注释 */</span>
   <span class="kw">call missing</span>(age, sex, armcd, trtsdt);
@@ -475,10 +519,8 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     v.definedone();
     <span class="kw">call missing</span>(usubjid, paramcd, adt, aval);
   <span class="kw">end</span>;
-
   <span class="kw">set</span> subjects(keep = usubjid trtsdt);      <span class="cm">/* 一行一受试者的驱动表 */</span>
   best_adt = .;   best_aval = .;
-
   <span class="cm">/* 首次 find 取第一条，find_next 沿游标走完本受试者全部记录 */</span>
   <span class="kw">if</span> v.find() = <span class="mk">0</span> <span class="kw">then do</span>;
     <span class="kw">do until</span>(quit);
@@ -491,7 +533,6 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
       quit = (v.find_next() <span class="kw">ne</span> <span class="mk">0</span>);        <span class="cm">/* 用游标自己的返回码退出 */</span>
     <span class="kw">end</span>;
   <span class="kw">end</span>;
-
   ablfl = <span class="kw">ifc</span>(not missing(best_adt), <span class="mk">'Y'</span>, <span class="mk">''</span>);
   <span class="kw">keep</span> usubjid trtsdt best_adt best_aval ablfl;
 <span class="kw">run</span>;</code></pre>
@@ -515,10 +556,8 @@ html body.spn-hidden .spn-toc { transform: translateX(-100%); }
     cm.definedone();
     <span class="kw">call missing</span>(usubjid, cmstdtc, cmendtc, cmdecod);
   <span class="kw">end</span>;
-
   <span class="kw">set</span> ae(keep = usubjid aeseq aestdtc aeendtc aedecod);
   <span class="kw">call missing</span>(cmstdtc, cmendtc, cmdecod);      <span class="cm">/* 先清零，避免上一行的 CM 残留被写出 */</span>
-
   rc = cm.find();
   <span class="kw">do while</span>(rc = <span class="mk">0</span>);
     <span class="kw">if</span> cmstdtc <span class="kw">le</span> aestdtc <span class="kw">and</span> aeendtc <span class="kw">le</span> cmendtc <span class="kw">then output</span>;
@@ -578,7 +617,7 @@ FORMAT 则完全没有考虑。</p>
 <div class="box note">
   <span class="t">证据等级声明</span>
   <p class="small">本环境<strong>没有 SAS 会话</strong>，下列行为<strong>均未在本文中执行验证</strong>，而是逐条归因于官方文档或公开会议文献：
-  <em>[doc]</em> 为官方文档既定行为，<em>[lit]</em> 为论文作者的陈述，<em>[实践]</em> 为工程判断而非语言规定。
+  <em class="ev">[doc]</em> 为官方文档既定行为，<em class="ev">[lit]</em> 为论文作者的陈述，<em class="ev">[实践]</em> 为工程判断而非语言规定。
   在有 SAS 会话的验证环境中，建议先用三行数据实测确认每条行为在本机 SAS 版本上的实际表现，再据此固化写法。</p>
 </div>
 
@@ -656,7 +695,7 @@ FORMAT 则完全没有考虑。</p>
   临床数据里最常见的两例：<code>USUBJID</code> 在源数据里是数值 <code>101001</code>、在 SDTM 里是字符 <code>'NNNN-101-001'</code>；
   以及没有写出足够的 <code>length</code>，导致长 ID 被截断后再去匹配一个未被截断的键。
   <strong>防御：</strong>用 <code>if 0 then set</code> 在 DATA 步里把键的长度与类型统一固定下来；跨类型匹配时先用
-  <code>put(..., , best.)</code> / <code>input(..., , best.)</code> 显式转换，不要依赖隐式转换。<em>[实践]</em></p>
+  <code>put(..., , best.)</code> / <code>input(..., , best.)</code> 显式转换，不要依赖隐式转换。<em class="ev">[实践]</em></p>
 </div>
 
 <div class="box finding">
@@ -666,36 +705,31 @@ FORMAT 则完全没有考虑。</p>
   <strong>②</strong> 反过来：想按 BY 组分组处理（每位受试者各自的临时子表），却漏了 <code>clear()</code>，
   于是后一位受试者的表里混进了前一位的条目。<strong>防御：</strong>声明一律放进 <code>if _n_ = 1</code>；
   需要按组重建时，在 <code>first.usubjid</code> 处显式 <code>clear()</code>，并在 <code>last.usubjid</code> 之前把结果取出。
-  <em>[实践]</em></p>
+  <em class="ev">[实践]</em></p>
 </div>
 
 <figure>
 <svg viewBox="0 0 680 176" role="img" aria-label="连续三行的横向合并：第二行未命中但保留了第一行的取值">
   <g font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
     <text x="16" y="18" font-size="11" font-weight="700" fill="#17181a">连续三行的横向合并 —— 第 2 行没能在被查表里命中</text>
-
     <rect x="16" y="34" width="180" height="30" rx="4" fill="#ffffff" stroke="#c9d2dc"/>
     <text x="28" y="54" font-size="11.5" fill="#17181a">主表第 1 行　USUBJID=01</text>
     <text x="212" y="54" font-size="11.5" fill="#2b6b45">find() → rc = 0</text>
     <rect x="340" y="34" width="150" height="30" rx="4" fill="#f2f8f4" stroke="#c4ddcd"/>
     <text x="352" y="54" font-size="11.5" fill="#2b6b45">ARMCD=A　（正确）</text>
-
     <rect x="16" y="76" width="180" height="30" rx="4" fill="#ffffff" stroke="#c9d2dc"/>
     <text x="28" y="96" font-size="11.5" fill="#17181a">主表第 2 行　USUBJID=02</text>
     <text x="212" y="96" font-size="11.5" fill="#9a2b2b">find() → rc ≠ 0</text>
     <rect x="340" y="76" width="150" height="30" rx="4" fill="#fdf3f3" stroke="#ecc4c4"/>
     <text x="352" y="96" font-size="11.5" fill="#9a2b2b">ARMCD=A　（串值）</text>
-
     <rect x="16" y="118" width="180" height="30" rx="4" fill="#ffffff" stroke="#c9d2dc"/>
     <text x="28" y="138" font-size="11.5" fill="#17181a">主表第 3 行　USUBJID=03</text>
     <text x="212" y="138" font-size="11.5" fill="#2b6b45">find() → rc = 0</text>
     <rect x="340" y="118" width="150" height="30" rx="4" fill="#f2f8f4" stroke="#c4ddcd"/>
     <text x="352" y="138" font-size="11.5" fill="#2b6b45">ARMCD=B　（正确）</text>
-
     <text x="510" y="70" font-size="11" fill="#17181a">缺失处不会被清零，</text>
     <text x="510" y="88" font-size="11" fill="#17181a">而是沿用上一次</text>
     <text x="510" y="106" font-size="11" fill="#9a2b2b" font-weight="700">成功调用的取值</text>
-
     <text x="16" y="166" font-size="10.5" fill="#8b949e">挡住它的两条路：find() 前先 call missing(...)，或在未命中分支里显式赋值。二者取其一即可。</text>
   </g>
 </svg>
@@ -724,7 +758,7 @@ FORMAT 则完全没有考虑。</p>
 
 <!-- ============================================================ -->
 <h2><span class="n">7</span>参考来源</h2>
-<p class="lede">正文中的 <em>[doc]</em> 与 <em>[lit]</em> 指向下列条目。</p>
+<p class="lede">正文中的 <em class="ev">[doc]</em> 与 <em class="ev">[lit]</em> 指向下列条目。</p>
 
 <table>
   <thead><tr><th style="width:210px;">来源</th><th>用于支撑本文的哪些断言</th></tr></thead>
@@ -758,14 +792,12 @@ FORMAT 则完全没有考虑。</p>
 
 <footer>
   本 note 为<strong>静态分析</strong>：撰写环境没有 SAS 会话，所有代码示例均<strong>未编译、未执行</strong>，因此不声称任何运行结果或性能数字。
-  涉及 SAS 语言行为的断言均已归因于上述文献并以 <em>[doc]</em> / <em>[lit]</em> 标记；标 <em>[实践]</em> 者为工程判断而非语言规定。
+  涉及 SAS 语言行为的断言均已归因于上述文献并以 <em class="ev">[doc]</em> / <em class="ev">[lit]</em> 标记；标 <em class="ev">[实践]</em> 者为工程判断而非语言规定。
   示例数据全部虚构：研究编号以 <code>NNNN</code> 占位，数据集与变量名取自 CDISC SDTM/ADaM 通用结构，不含任何受试者级信息。<br>
   特别说明：Finding 2 的“未命中保留旧值”出自论文作者对行为的描述，而非对文档原文的引用。在具备 SAS 会话的验证环境中，
   建议用三行数据实测确认该行为在本机 SAS 版本上的实际表现，再据此确定防御写法的具体位置。<br>
   由 sas-pattern-note 技能生成。左侧目录在页面读取时由标题自动生成，增删或调整章节顺序无需另行维护链接。
 </footer>
-
-</div>
 
 <!-- @@SPN-SHELL:JS:BEGIN@@ -->
 <script id="spn-shell-js">

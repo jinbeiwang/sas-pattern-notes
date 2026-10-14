@@ -11,6 +11,13 @@ at <https://jinbeiwang.github.io/notes/sas-kit-chain-replacement.html>, and one 
 in two places. The site root forwards there, so links into this repository keep working; the full text stays in
 the history as `git show 21bc431:index.html`. The programs that note describes are still here — see Checks.
 
+The hash-object note went the other way. Its full text is maintained **here** and nowhere else:
+<https://jinbeiwang.github.io/notes/sas-hash-clinical-note.html>, which used to carry a second copy, is now a
+pointer to this page, so nothing that links to the hub address breaks. The same rule produced both moves —
+one note, one place — and this file is the copy that gets the edits. It was rebuilt from the hub's newer text
+when the move happened, because that copy had picked up the second hue and thirteen evidence tags that this
+one, written earlier the same day, did not yet carry. The reader-visible text is unchanged.
+
 Every note answers the same seven questions, in the same order:
 
 1. What the code has to do — the requirement, then the data shape that follows from it
