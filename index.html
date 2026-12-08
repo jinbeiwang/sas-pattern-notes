@@ -100,6 +100,23 @@
   &mdash; the newest note, and the one that is not clinical: how agent system prompts are actually written,
   measured across eighteen shipped ones from a public archive, in Chinese, with a quote-fidelity checker.
   Its three scripts are in <a href="https://github.com/jinbeiwang/sas-pattern-notes/tree/main/reference-model"><code>reference-model/</code></a>.</li>
+  <li><a href="mi-clinical-note.html">缺失数据与多重插补：临床试验 SAS 实战手册</a>
+  &mdash; the clinical note on missing data and multiple imputation, written for SAS statistical programmers.
+  Nineteen sections from MCAR / MAR / MNAR to a tipping-point sensitivity analysis, built on
+  <code>PROC MI</code> and <code>PROC MIANALYZE</code>: why the three statements inside <code>PROC MI</code>
+  are mutually exclusive and how that choice is really a statement about the missingness pattern; Rubin's
+  rules worked through by hand before they are handed to a procedure, including the congeniality condition
+  nobody checks; the two-step recipe (MCMC to monotone, then FCS with <code>MNAR MODELOBS=</code>) that a
+  delta-adjusted sensitivity analysis actually runs on; and a de-identified RA substudy SAP taken apart
+  section by section, with the method names masked. 中文正文，术语保留英文，每节标出处。 Paired with an
+  interactive workflow diagram, <a href="mi-workflow.html"><code>mi-workflow.html</code></a>, for readers
+  new to the pipeline.</li>
+  <li><a href="https://github.com/jinbeiwang/sas-pattern-notes/blob/main/mi_methods_sim.py"><code>mi_methods_sim.py</code></a>
+  &mdash; the only source of that note's method-comparison numbers, and a check in its own right: 400
+  repetitions of one dropout design under complete-case, LOCF, mean, single stochastic regression and
+  MI (<code>m</code> = 50), then a self-check that every coverage, bias and SE ratio printed in the note is
+  reproduced to the last printed digit. Exits non-zero on any drift. Needs <code>numpy</code> and about
+  ninety seconds.</li>
 </ul>
 
 <footer>

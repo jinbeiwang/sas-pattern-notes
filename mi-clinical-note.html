@@ -1,0 +1,2898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缺失数据与多重插补：临床试验 SAS 实战手册</title>
+<style>
+:root{
+  --ink:#17181a;
+  --muted:#5b6570;
+  --faint:#8b949e;
+  --rule:#d8dde3;
+  --rule-soft:#eaeef2;
+  --accent:#1b4f8a;
+  --accent-soft:#eef3f8;
+  --emerald:#0f7b5f; --emerald-soft:#f0f7f4;
+  --ok:var(--emerald);      --ok-bg:var(--emerald-soft);
+  --cav:#8a5a00;     --cav-bg:#fdf7ec;
+  --bad:#9a2b2b;     --bad-bg:#fdf3f3;
+  --code-bg:#f7f8f9;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  margin:0; padding:0 24px 96px;
+  background:#fff; color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif;
+  font-size:15px; line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+}
+.page{max-width:880px;margin:0 auto;}
+
+/* ---------- masthead ---------- */
+header.mast{position:relative;padding:52px 0 22px;}
+header.mast::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,var(--accent) 0 50%,var(--emerald) 50% 100%);}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:14px;}
+h1{font-size:31px;line-height:1.28;letter-spacing:-.015em;margin:0 0 14px;font-weight:700;}
+.deck{font-size:16.5px;line-height:1.62;color:var(--muted);margin:0 0 22px;max-width:780px;}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:12.5px;color:var(--muted);padding-top:16px;border-top:1px solid var(--rule-soft);}
+.meta-row b{color:var(--emerald);font-weight:600;}
+
+/* ---------- sections ---------- */
+h2{font-size:20px;margin:56px 0 6px;font-weight:700;letter-spacing:-.01em;}
+h2 .n{color:var(--accent);margin-right:10px;font-variant-numeric:tabular-nums;}
+h2 + .lede{color:var(--muted);font-size:14.5px;margin:0 0 20px;padding-bottom:14px;border-bottom:1px solid var(--rule-soft);}
+h3{font-size:15.5px;margin:32px 0 8px;font-weight:700;}
+h4{font-size:14px;margin:22px 0 6px;font-weight:700;color:var(--muted);letter-spacing:.02em;text-transform:uppercase;}
+p{margin:11px 0;}
+a{color:var(--accent);}
+ul,ol{margin:11px 0;padding-left:22px;}
+li{margin:5px 0;}
+li::marker{color:var(--emerald);}
+ol li::marker{font-weight:600;}
+blockquote{margin:16px 0;padding:2px 0 2px 18px;border-left:2px solid var(--emerald);
+  color:var(--muted);font-style:normal;font-variant-numeric:tabular-nums;}
+code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-size:12.6px;background:#f0f2f4;border:1px solid #e2e6ea;border-radius:3px;padding:1px 4px;}
+
+/* ---------- code ---------- */
+pre{margin:14px 0;background:var(--code-bg);border:1px solid var(--rule-soft);
+  border-left:3px solid var(--accent);border-radius:4px;padding:14px 16px;overflow-x:auto;line-height:1.62;}
+pre code{display:block;background:none;border:none;padding:0;font-size:12.4px;line-height:1.66;color:#1f2328;white-space:pre;}
+.cm{color:#6f7883;}
+.kw{color:#0b3d68;font-weight:600;}
+.mk{color:#8a5a00;font-weight:700;}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.4px;}
+thead th{
+  text-align:left;padding:9px 12px 8px;font-weight:700;font-size:12.4px;
+  border-top:2px solid var(--emerald);border-bottom:1px solid var(--emerald);
+  background:var(--emerald-soft);color:var(--ink);vertical-align:bottom;
+}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--rule-soft);vertical-align:top;}
+tbody tr:last-child td{border-bottom:2px solid var(--emerald);}
+td code,th code{font-size:12px;}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
+
+/* ---------- status pills ---------- */
+.pill{display:inline-block;font-size:10.6px;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid;white-space:nowrap;}
+.ok{color:var(--ok);background:var(--ok-bg);border-color:#c2ddd4;}
+.cav{color:var(--cav);background:var(--cav-bg);border-color:#e8d3a8;}
+.bad{color:var(--bad);background:var(--bad-bg);border-color:#ecc4c4;}
+
+/* ---------- callouts ---------- */
+.box{margin:18px 0;padding:14px 18px;border-radius:4px;font-size:14px;background:#f7f8f9;border:1px solid var(--rule-soft);}
+.box .t{display:block;font-weight:700;font-size:12.4px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;color:var(--muted);}
+.box.note{background:var(--accent-soft);border-color:#cfdff0;}
+.box.note .t{color:var(--accent);}
+.box.finding{background:#fff;border:1px solid var(--rule);border-left:3px solid var(--cav);}
+.box.finding .t{color:var(--cav);}
+.box.takeaway{background:#fff;border:1px solid var(--rule);border-left:3px solid var(--emerald);}
+.box.takeaway .t{color:var(--emerald);}
+.box p:first-of-type{margin-top:0;}
+.box p:last-child{margin-bottom:0;}
+
+/* ---------- figure ---------- */
+figure{margin:26px 0;}
+figure svg{width:100%;height:auto;display:block;}
+figcaption{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.6;padding-top:10px;border-top:1px solid var(--rule-soft);}
+figcaption b{color:var(--emerald);}
+em.ev{font-style:normal;font-weight:600;color:var(--emerald);letter-spacing:.01em;
+  background:var(--emerald-soft);border-radius:3px;padding:1px 5px;}
+
+/* ---------- misc ---------- */
+.small{font-size:12.8px;color:var(--muted);}
+hr{border:none;border-top:1px solid var(--rule-soft);margin:34px 0;}
+footer{margin-top:64px;padding-top:18px;border-top:2px solid var(--emerald);font-size:12.6px;color:var(--faint);}
+ol.refs{font-size:13.2px;line-height:1.62;}
+ol.refs li{margin:7px 0;}
+ol.refs i{font-style:italic;}
+p.ref-note{font-size:12.6px;color:var(--muted);margin:2px 0 12px;}
+
+/* ================= interactive widgets ================= */
+.widget{border:1px solid var(--rule);border-radius:6px;background:#fff;overflow:hidden;}
+.w-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;
+  border-bottom:1px solid var(--rule-soft);background:#fbfcfd;}
+.w-kicker{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;white-space:nowrap;}
+.w-title{font-size:13.4px;font-weight:600;color:var(--ink);}
+.w-btns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;}
+.w-btns button{font:600 11.8px/1 inherit;font-family:inherit;padding:7px 11px;border:1px solid var(--rule);
+  background:#fff;color:var(--muted);border-radius:4px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;}
+.w-btns button:hover{border-color:var(--accent);color:var(--accent);}
+.w-btns button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+.w-btns button.ghost{background:#fff;color:var(--faint);border-style:dashed;}
+.w-btns button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.widget canvas{display:block;width:100%;background:#fff;}
+.w-read{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding:9px 14px;
+  border-top:1px solid var(--rule-soft);font-size:12.5px;color:var(--muted);}
+.w-read b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
+.w-read .w-note{margin-left:auto;color:var(--faint);font-size:11.8px;}
+.w-foot{padding:9px 14px 11px;border-top:1px solid var(--rule-soft);font-size:11.9px;color:var(--faint);line-height:1.6;}
+
+/* pattern grid */
+.pat-grid{display:grid;grid-template-columns:repeat(4,48px);gap:3px;justify-content:center;
+  padding:18px;align-content:start;}
+.pat-cell{width:48px;height:20px;border-radius:2px;border:1px solid #b9cbe0;background:#dbe6f2;
+  transition:background .25s,border-color .25s,opacity .25s;}
+.pat-cell.miss{background:#fff;border-style:dashed;border-color:#c9d1da;}
+.pat-legend{display:flex;gap:16px;align-items:center;padding:0 18px 14px;font-size:11.8px;color:var(--faint);}
+.pat-legend i{display:inline-block;width:12px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;
+  border:1px solid #b9cbe0;background:#dbe6f2;}
+.pat-legend i.m{background:#fff;border-style:dashed;}
+
+/* fcs ring */
+.fcs-ring{display:flex;align-items:center;justify-content:center;gap:0;flex-wrap:wrap;
+  padding:26px 14px 20px;min-height:140px;}
+.fcs-node{position:relative;min-width:82px;padding:10px 12px;text-align:center;border:1px solid var(--rule);
+  border-radius:5px;font-size:12.6px;color:var(--muted);background:#fff;transition:all .2s;}
+.fcs-node b{display:block;font-size:11px;font-weight:600;color:var(--faint);letter-spacing:.04em;margin-bottom:2px;}
+.fcs-node.on{border-color:var(--emerald);background:var(--emerald-soft);color:var(--emerald);box-shadow:0 0 0 3px #e6f2ec;}
+.fcs-node.done{border-color:#bcd4c9;color:var(--emerald);}
+.fcs-arrow{padding:0 8px;color:var(--faint);font-size:15px;}
+
+/* rubin calculator */
+.rubin-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 22px;padding:16px 18px 6px;}
+.rubin-controls label{display:flex;align-items:center;gap:10px;font-size:12.4px;color:var(--muted);}
+.rubin-controls input[type=range]{flex:1;accent-color:var(--accent);height:4px;}
+.rubin-controls output{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;min-width:48px;text-align:right;}
+.rubin-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0;background:#fff;
+  border-top:1px solid var(--rule-soft);margin-top:10px;}
+.rb-card{background:#fff;padding:12px 14px;border-right:1px solid var(--rule-soft);border-bottom:1px solid var(--rule-soft);}
+.rb-card .k{font-size:10.6px;letter-spacing:.06em;color:var(--faint);font-weight:700;}
+.rb-card .v{font-size:18px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-top:3px;}
+.rb-card .s{font-size:11.4px;color:var(--muted);margin-top:2px;}
+.rb-card.hi .v{color:var(--emerald);}
+
+/* tip */
+.tip-controls{padding:12px 16px 14px;border-top:1px solid var(--rule-soft);}
+.tip-controls label{display:flex;align-items:center;gap:12px;font-size:12.4px;color:var(--muted);}
+.tip-controls input[type=range]{flex:1;accent-color:var(--accent);height:4px;}
+.tip-controls output{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);min-width:42px;text-align:right;}
+.tip-controls .w-read{border-top:none;padding:8px 0 0;}
+
+@media (max-width:640px){
+  body{padding:0 16px 72px;}
+  h1{font-size:26px;}
+  .w-read .w-note{margin-left:0;}
+  .pat-grid{grid-template-columns:repeat(4,40px);}
+  .pat-cell{width:40px;height:18px;}
+}
+@media print{
+  thead th{background:transparent;}
+  header.mast::after{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .w-btns,.tip-controls input,.rubin-controls input{display:none;}
+}
+
+/* ================= flow diagram / charts (inline SVG) ================= */
+svg.flow{display:block;width:100%;height:auto;margin:6px 0 2px;}
+.fl-box rect{fill:#fff;stroke:var(--rule);stroke-width:1;}
+.fl-box.fl-end rect{fill:var(--emerald-soft);stroke:#c2ddd4;}
+.fl-box.fl-alt rect{fill:var(--accent-soft);stroke:#cfdff0;}
+.fl-box.fl-check rect{stroke-dasharray:4 3;}
+.fl-t{font-size:12.4px;font-weight:700;fill:var(--ink);}
+.fl-s{font-size:10.6px;fill:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.fl-num{font-size:9.8px;font-weight:700;fill:var(--faint);letter-spacing:.1em;}
+.fl-line{stroke:#b9c4d0;stroke-width:1.2;fill:none;}
+.fl-arhead{fill:#b9c4d0;}
+.fl-rule{stroke:var(--rule);stroke-width:1;fill:none;}
+.fl-cap{font-size:10.8px;fill:var(--muted);}
+.fl-cap2{font-size:11.2px;fill:var(--faint);}
+
+svg.chart{display:block;width:100%;height:auto;margin:10px 0 4px;}
+.ch-axis{stroke:var(--rule);stroke-width:1;}
+.ch-grid{stroke:var(--rule-soft);stroke-width:1;}
+.ch-ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;}
+.ch-ref-lbl{font-size:10px;fill:var(--faint);}
+.ch-tick{font-size:10.4px;fill:var(--faint);font-variant-numeric:tabular-nums;}
+.ch-head{font-size:10.4px;fill:var(--muted);letter-spacing:.06em;}
+.ch-lbl{font-size:11.6px;fill:var(--ink);}
+.ch-val{font-size:11px;font-weight:600;fill:var(--ink);font-variant-numeric:tabular-nums;}
+.ch-stem{stroke:var(--rule-soft);stroke-width:1;}
+.ch-legend{fill:#fff;stroke:var(--rule-soft);}
+.dot-good{fill:var(--emerald);} .dot-cav{fill:var(--cav);} .dot-bad{fill:var(--bad);}
+.bar-ok{fill:#cfdff0;} .bar-bad{fill:#e8b4b4;}
+.ln-cc{stroke:var(--accent);stroke-width:2;fill:none;}
+.ln-good{stroke:var(--emerald);stroke-width:2;fill:none;}
+.ln-bad{stroke:var(--bad);stroke-width:2;fill:none;stroke-dasharray:5 3;}
+.eq{font-family:"Cambria Math",Georgia,serif;font-style:italic;}
+
+/* ================= code tabs ================= */
+.codetabs{margin:18px 0;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:#fff;}
+.ct-btns{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#f7f8f9;border-bottom:1px solid var(--rule-soft);}
+.ct-btn{font:inherit;font-size:12px;font-weight:600;letter-spacing:.04em;padding:4px 14px;border-radius:4px;
+  border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;}
+.ct-btn:hover{background:#eef1f4;}
+.ct-btn.on{background:#fff;border-color:var(--rule);color:var(--accent);}
+.ct-note{margin-left:auto;font-size:11.6px;color:var(--faint);}
+.ct-pane{display:none;}
+.ct-pane.on{display:block;}
+.ct-pane pre{margin:0;border:none;border-radius:0;}
+
+/* table caption above an option dictionary */
+.tbl-h{margin:26px 0 6px;font-size:12.8px;font-weight:700;color:var(--ink);letter-spacing:.02em;}
+.tbl-h code{font-size:12.2px;}
+
+</style>
+
+<!-- @@SPN-SHELL:CSS:BEGIN@@ -->
+<style id="spn-shell-css">
+/* ==========================================================================
+   SAS Pattern Note — collapsible left-hand contents shell
+   Appended to a note's own <style> block by scripts/add_toc_shell.py.
+   Assumes the note defines these custom properties (falls back if not):
+     --ink --muted --faint --rule --rule-soft
+     --accent --accent-soft --emerald --emerald-soft
+   ========================================================================== */
+
+:root { --sbw: 272px; }
+
+/* ---------- trigger ---------- */
+.spn-toggle {
+  position: fixed; z-index: 70; top: 14px; left: 14px;
+  display: inline-flex; align-items: center; gap: 7px;
+  font: 600 12.2px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  letter-spacing: .02em;
+  color: var(--ink, #17181a); background: #fff;
+  border: 1px solid var(--rule, #d8dde3); border-radius: 6px;
+  padding: 8px 11px; cursor: pointer;
+  box-shadow: 0 1px 3px rgba(23, 24, 26, .08);
+}
+.spn-toggle:hover { border-color: var(--accent, #1b4f8a); color: var(--accent, #1b4f8a); }
+.spn-toggle:focus-visible { outline: 2px solid var(--accent, #1b4f8a); outline-offset: 2px; }
+.spn-toggle .bars { font-size: 13px; line-height: 1; }
+
+/* ---------- sidebar ---------- */
+.spn-toc {
+  position: fixed; z-index: 60; top: 0; left: 0; bottom: 0; width: var(--sbw);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: #fff; border-right: 1px solid var(--rule-soft, #eaeef2);
+  padding: 60px 8px 48px 22px;
+  transition: transform .22s ease;
+}
+.spn-toc::-webkit-scrollbar { width: 8px; }
+.spn-toc::-webkit-scrollbar-thumb { background: #dbe1e8; border-radius: 4px; }
+/* the panel's title keeps a short emerald tick. It is the only mark of its kind
+   left on the page, which is what makes it read as the drawer's own starting point */
+.spn-toc-title {
+  position: relative;
+  margin: 0 0 12px; padding-left: 10px;
+  font-size: 10.6px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--faint, #8b949e);
+}
+.spn-toc-title::before {
+  content: ""; position: absolute; top: -9px; left: 10px;
+  width: 18px; height: 3px; border-radius: 2px;
+  background: var(--emerald, #0f7b5f);
+}
+.spn-toc-nav { font-size: 12.9px; line-height: 1.42; }
+.spn-toc-nav a {
+  display: block; text-decoration: none; color: var(--muted, #5b6570);
+  padding: 4px 10px; border-left: 2px solid transparent; border-radius: 0 3px 3px 0;
+}
+/* inside the panel the second hue means "here" — the entry you are pointing at,
+   or the one you are reading. Navigation itself stays indigo (the trigger). */
+.spn-toc-nav a:hover { color: var(--emerald, #0f7b5f); background: var(--emerald-soft, #f0f7f4); }
+.spn-toc-nav a.spn-h3 { padding-left: 24px; font-size: 12.2px; }
+.spn-toc-nav a.spn-h2 { font-weight: 600; color: var(--ink, #17181a); }
+.spn-toc-nav a.active {
+  color: var(--emerald, #0f7b5f); font-weight: 600; background: var(--emerald-soft, #f0f7f4);
+  border-left-color: var(--emerald, #0f7b5f);
+}
+.spn-toc-foot {
+  margin-top: 22px; padding: 12px 10px 0;
+  border-top: 1px solid var(--rule-soft, #eaeef2);
+  font-size: 11px; line-height: 1.5; color: var(--faint, #8b949e);
+}
+
+/* ---------- content shift (wide screens) ---------- */
+html body { padding-left: var(--sbw); transition: padding-left .22s ease; }
+html body.spn-hidden { padding-left: 0; }
+html body.spn-hidden .spn-toc { transform: translateX(-100%); }
+
+/* ---------- scrim (only meaningful when the sidebar overlays content) ---------- */
+.spn-scrim { position: fixed; inset: 0; z-index: 55; background: rgba(23, 24, 26, .28); display: none; }
+
+/* ---------- narrow: overlay drawer instead of pushing the text ---------- */
+@media (max-width: 1080px) {
+  html body { padding-left: 0; }
+  .spn-toc { transform: translateX(-100%); box-shadow: 0 8px 40px rgba(23, 24, 26, .18); }
+  html body:not(.spn-hidden) .spn-toc { transform: translateX(0); }
+  html body:not(.spn-hidden) .spn-scrim { display: block; }
+}
+
+/* ---------- print: contents are navigation, not content ---------- */
+@media print {
+  .spn-toc, .spn-toggle, .spn-scrim { display: none !important; }
+  html body { padding-left: 0 !important; }
+}
+
+/* ---------- anchors ---------- */
+.page h1, .page h2, .page h3, .page h4 { scroll-margin-top: 16px; }
+
+/* ---------- very small screens ---------- */
+@media (max-width: 520px) {
+  .spn-toggle .lbl { display: none; }
+}
+</style>
+<!-- @@SPN-SHELL:CSS:END@@ -->
+</head>
+<body>
+<!-- @@SPN-SHELL:DOM:BEGIN@@ -->
+<button class="spn-toggle" type="button" aria-controls="spnToc"
+        aria-expanded="true" title="Show or hide the contents (Esc)">
+  <span class="bars" aria-hidden="true">&#9776;</span><span class="lbl">Contents</span>
+</button>
+<aside class="spn-toc" id="spnToc" aria-label="Contents">
+  <div class="spn-toc-title">Contents</div>
+  <nav class="spn-toc-nav"></nav>
+  <div class="spn-toc-foot">本地审阅稿 · 未发布</div>
+</aside>
+<div class="spn-scrim" aria-hidden="true"></div>
+<!-- @@SPN-SHELL:DOM:END@@ -->
+
+<div class="page">
+<header class="mast">
+  <div class="kicker">Clinical Statistical Programming · SAS</div>
+  <h1>缺失数据与多重插补：临床试验 SAS 实战手册</h1>
+  <p class="deck">从 MAR 的定义到 tipping point 的落地：一套面向统计编程员的 MI 工作流，包含机制判断、模型设定、诊断评估与敏感性分析，所有代码以 SAS 9.4 的 <code>PROC MI</code> / <code>PROC MIANALYZE</code> 为基准。</p>
+  <div class="meta-row">
+    <span><b>版本</b> 1.1 · 2026-12-08</span>
+    <span><b>证据基础</b> PharmaSUG / PHUSE 会议论文 + SAS/STAT 文档 + 方法学原文</span>
+    <span><b>示例数据</b> 固定种子模拟，非真实试验</span>
+    <span><b>代码状态</b> 静态审查，未在本机 SAS 执行</span>
+  </div>
+</header>
+
+<div class="box note">
+  <span class="t">先说明三件事</span>
+  <p><b>一、数字的来源。</b>文中所有结果数字都由固定种子（20261208）的模拟试验生成，生成脚本与 SAS 程序都写在附录里。MAR 插补采用与 <code>PROC MI MONOTONE REG</code> 同构的顺序回归加参数抽样，敏感性分析采用后置 δ 位移。这些数字<strong>不是</strong> <code>PROC MI</code> 的实际输出。</p>
+  <p><b>二、代码的状态。</b>本机没有 SAS 会话，全部 SAS 代码只做了语法与结构审查，没有执行。凡是“跑出来会怎样”的判断，都标为预期行为；引用 <em class="ev">[doc]</em> 的地方以 SAS 文档为准。</p>
+  <p><b>三、这不是操作手册。</b>MI 的难点不在写对 <code>proc mi</code>，而在写之前想清楚：缺失机制是什么、插补模型要比分析模型更一般、敏感性分析的 δ 凭什么取这个值。代码只占这份材料的很小一部分。</p>
+</div>
+
+<h2><span class="n">1</span>为什么临床试验离不开 MI</h2>
+<p class="lede">缺失数据不是分析前的“清洗”，它是估计目标（estimand）的一部分。</p>
+
+<p>ICH E9(R1) 把“伴发事件（intercurrent event）之后的数据如何处理”写进了 estimand 的定义。停药、失访、换药之后的那部分结局，要么属于目标人群的结局（treatment policy），要么属于一个假设情景（hypothetical），要么根本不属于（while on treatment）。这三种选择对应不同的缺失数据处理策略，而 <b>MAR 只是其中一种假设，不是默认真理</b> <em class="ev">[lit 4,5]</em>。</p>
+
+<p>把这层想清楚之后，MI 的位置就很明确了：它是一种<strong>在给定假设下，把“未观测到的不确定性”重新放回推断里</strong>的方法。它不创造信息，也不修正偏倚；它只是让标准误和置信区间不再装作缺失值不存在。</p>
+
+<h3>单一插补错在哪里</h3>
+<p>LOCF、BOCF、WOCF、均值填补都属于单一插补：每个缺失值只填一个数，然后当成真值去分析。问题不在“填得准不准”，而在<strong>方差</strong>。插补值本身有抽样不确定性，单一插补把它当成 0，于是标准误系统性偏小、置信区间偏窄、p 值偏小。Rubin 的原始论证说得很直接：单一插补的区间覆盖率达不到名义水平 <em class="ev">[lit 2]</em>。</p>
+
+<p>LOCF 还有一层额外问题：它隐含“停药后疗效冻结在末次观测”的假设。这个假设在多数适应症上没有临床依据，而且会系统性偏向“有效”——因为恶化而脱落的人，被冻结在了恶化之前的值上。</p>
+
+<table>
+  <thead><tr><th style="width:18%;">方法</th><th style="width:34%;">隐含假设</th><th style="width:28%;">方差处理</th><th style="width:20%;">监管接受度</th></tr></thead>
+  <tbody>
+    <tr><td>Complete case</td><td>缺失与结局无关（MCAR）</td><td>只用观测者，样本量减少</td><td><span class="pill cav">一般不接受</span></td></tr>
+    <tr><td>LOCF / BOCF / WOCF</td><td>停药后轨迹按规则冻结或回退</td><td>把插补值当真值，方差低估</td><td><span class="pill cav">不推荐</span></td></tr>
+    <tr><td>MMRM（直接似然）</td><td>MAR，给定观测历史</td><td>似然方法，无需插补</td><td><span class="pill ok">主分析常用</span></td></tr>
+    <tr><td>MI + Rubin</td><td>MAR（可扩展到 MNAR）</td><td>组内 + 组间方差，正确传播不确定性</td><td><span class="pill ok">主分析 / 敏感性</span></td></tr>
+  </tbody>
+</table>
+
+<div class="box takeaway">
+  <span class="t">一句话</span>
+  <p>MI 的价值不是“补齐数据”，而是“把插补的不确定性计入标准误”。任何把插补值当已知量往下算的流程，都已经丢掉了 MI 的全部好处。</p>
+</div>
+
+<h3>MI 与 MMRM 怎么分工</h3>
+<p>很多项目里两者结果接近，因为都建立在 MAR 上。但它们的适用面不同：MMRM 是直接对观测数据建似然，天然处理纵向相关，不需要生成完整数据集；MI 则先把数据补完整，再交给任意分析过程。后者在三种场合不可替代：分析不是似然模型（responder、AUC、阈值事件、非线性的汇总统计量）；需要在同一套插补数据上做多种分析；需要显式进入 MNAR 的敏感性分析。</p>
+
+<p>一个常见的错误是把 MI 当成 MMRM 的“备选”。如果主分析是 MMRM，MI 更常见的角色是<strong>敏感性分析</strong>——尤其是当你想把脱落后的轨迹按一个明确的临床假设去偏移时，MMRM 没有现成的旋钮，MI 有。</p>
+
+<h2><span class="n">2</span>一张图看完：六步与两道检查</h2>
+<p class="lede">后面十七节都在讲这张图里的某一格。第一次接触 MI 的人，先记住框架，比先记住公式有用。</p>
+
+<p>MI 不是“调一个 <code>PROC MI</code> 就完事”。它是一条流水线：<b>前面哪一步错了，后面用再漂亮的 <code>MIANALYZE</code> 也救不回来</b>。流水线上另有两道检查点——它们不产出结论，只决定结论能不能报。这条顺序在会议文章里被反复拆过，PharmaSUG China 2025 的 SA-148 就是照这个次序一步步演示的 <em class="ev">[lit 25]</em>。</p>
+
+<figure>
+  <svg class="flow" viewBox="0 0 880 316" role="img" aria-label="多重插补的六个步骤与两道检查">
+    <defs>
+      <marker id="fl-ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="fl-arhead"/>
+      </marker>
+    </defs>
+
+    <!-- 三个阶段 -->
+    <text x="0" y="14" class="fl-num">① 定问题</text>
+    <text x="300" y="14" class="fl-num">② 建模与插补</text>
+    <text x="600" y="14" class="fl-num">③ 分析与加压</text>
+    <path d="M0,22 L290,22" class="fl-rule"/>
+    <path d="M300,22 L590,22" class="fl-rule"/>
+    <path d="M600,22 L880,22" class="fl-rule"/>
+
+    <!-- 六个步骤 -->
+    <g class="fl-box">
+      <rect x="0" y="40" width="130" height="88" rx="5"/>
+      <text x="10" y="58" class="fl-num">01</text>
+      <text x="10" y="78" class="fl-t">定 estimand</text>
+      <text x="10" y="96" class="fl-s">缺失者怎么算</text>
+      <text x="10" y="112" class="fl-s">hypo. vs policy</text>
+    </g>
+    <line x1="134" y1="84" x2="148" y2="84" class="fl-line" marker-end="url(#fl-ar0)"/>
+    <g class="fl-box">
+      <rect x="150" y="40" width="130" height="88" rx="5"/>
+      <text x="160" y="58" class="fl-num">02</text>
+      <text x="160" y="78" class="fl-t">查缺失</text>
+      <text x="160" y="96" class="fl-s">机制 / 模式 / 比例</text>
+      <text x="160" y="112" class="fl-s">monotone？</text>
+    </g>
+    <line x1="284" y1="84" x2="298" y2="84" class="fl-line" marker-end="url(#fl-ar0)"/>
+    <g class="fl-box">
+      <rect x="300" y="40" width="130" height="88" rx="5"/>
+      <text x="310" y="58" class="fl-num">03</text>
+      <text x="310" y="78" class="fl-t">设插补模型</text>
+      <text x="310" y="96" class="fl-s">分析变量＋结局</text>
+      <text x="310" y="112" class="fl-s">＋辅助变量</text>
+    </g>
+    <line x1="434" y1="84" x2="448" y2="84" class="fl-line" marker-end="url(#fl-ar0)"/>
+    <g class="fl-box">
+      <rect x="450" y="40" width="130" height="88" rx="5"/>
+      <text x="460" y="58" class="fl-num">04</text>
+      <text x="460" y="78" class="fl-t">生成 m 套</text>
+      <text x="460" y="96" class="fl-s">MCMC/FCS/MONO</text>
+      <text x="460" y="112" class="fl-s">m、seed 写死</text>
+    </g>
+    <line x1="584" y1="84" x2="598" y2="84" class="fl-line" marker-end="url(#fl-ar0)"/>
+    <g class="fl-box">
+      <rect x="600" y="40" width="130" height="88" rx="5"/>
+      <text x="610" y="58" class="fl-num">05</text>
+      <text x="610" y="78" class="fl-t">逐套分析</text>
+      <text x="610" y="96" class="fl-s">同一主分析模型</text>
+      <text x="610" y="112" class="fl-s">by _Imputation_</text>
+    </g>
+    <line x1="734" y1="84" x2="748" y2="84" class="fl-line" marker-end="url(#fl-ar0)"/>
+    <g class="fl-box fl-end">
+      <rect x="750" y="40" width="130" height="88" rx="5"/>
+      <text x="760" y="58" class="fl-num">06</text>
+      <text x="760" y="78" class="fl-t">Rubin 合并</text>
+      <text x="760" y="96" class="fl-s">Q̄ / T / ν / FMI</text>
+      <text x="760" y="112" class="fl-s">MIANALYZE</text>
+    </g>
+
+    <!-- 两道检查 -->
+    <line x1="665" y1="132" x2="665" y2="162" class="fl-line" marker-end="url(#fl-ar0)" stroke-dasharray="4 3"/>
+    <line x1="815" y1="132" x2="815" y2="162" class="fl-line" marker-end="url(#fl-ar0)" stroke-dasharray="4 3"/>
+    <g class="fl-box fl-check">
+      <rect x="300" y="166" width="580" height="76" rx="5"/>
+      <text x="316" y="188" class="fl-t">两道检查：不产出结论，只决定结论能不能报</text>
+      <text x="316" y="210" class="fl-s">诊断　MCMC 轨迹收敛吗？FMI 多大？插补值分布像观测值吗？</text>
+      <text x="316" y="230" class="fl-s">敏感性　δ 位移 / reference-based / tipping point——换假设，看结论还在不在</text>
+    </g>
+
+    <text x="0" y="268" class="fl-cap">② 查的是模式，③ 定的是模型，④ 才是唯一真正往数据里填值的一步——前两步错了，④ 之后的精确都是幻觉。</text>
+    <text x="0" y="292" class="fl-cap2">① 的答案要写进 SAP；②③ 落成代码；⑥ 的输出才叫结果。检查点回答的是：这些结果能不能报。</text>
+  </svg>
+  <figcaption><b>图 1</b>　MI 的六步主线与两条旁路。方框里是动作，虚线是“另起一路看它”；③ 之后的每一步都建立在 ① ② 的答案上。</figcaption>
+</figure>
+
+<h3>每一步要交出什么</h3>
+<p>把每一步当交付物来管，比记流程名有用——审阅时只要问“这步的产出在哪”，就知道对方有没有真做。</p>
+
+<table>
+  <thead><tr><th style="width:15%;">步骤</th><th style="width:30%;">交出什么</th><th style="width:43%;">这一步错了会怎样</th><th style="width:12%;">详见</th></tr></thead>
+  <tbody>
+    <tr><td><b>① 定 estimand</b></td><td>一句话：缺失者按“若从未发生”（hypothetical）还是“无论如何”（treatment policy）算</td><td>假设没定就写代码：插补模型与 estimand 打架，敏感性分析也无从设计</td><td>第 15 节</td></tr>
+    <tr><td><b>② 查缺失</b></td><td>机制假设 + 缺失模式 + 每个访视按臂的缺失比例</td><td>非单调数据硬写 <code>MONOTONE</code>：要么报错，要么悄悄插错；不算比例，就看不出 5% 与 35% 不是一回事</td><td>第 3、4 节</td></tr>
+    <tr><td><b>③ 设插补模型</b></td><td>变量清单（分析模型全体 + 结局 + 辅助变量），以及哪些进 <code>CLASS</code></td><td>漏掉结局或治疗×访视交互：效应被稀释，方向都可能反</td><td>第 8 节</td></tr>
+    <tr><td><b>④ 生成 m 套</b></td><td>m、seed、方法（MCMC / FCS / MONOTONE）三选一</td><td>m 太小，FMI 带着重复抽样噪声；seed 不写，审阅者复跑不出同一批插补值</td><td>第 5、6、7 节</td></tr>
+    <tr><td><b>⑤ 逐套分析</b></td><td>同一主分析模型，<code>by _Imputation_</code> 输出每套的估计与方差</td><td>每套换个模型，Rubin 的前提（m 次都在估同一个量）就没了</td><td>第 9 节</td></tr>
+    <tr><td><b>⑥ 合并</b></td><td>Q̄、T、ν、FMI 与最终 CI</td><td>手工合并把 T 写漏 <span class="eq">(1+1/m)B</span>：区间系统性偏窄，覆盖率掉得悄无声息</td><td>第 9 节</td></tr>
+    <tr><td><b>检查一 诊断</b></td><td>轨迹图、FMI 与 RE、插补值 vs 观测值的分布对比</td><td>不做就等于报了一个没收敛、或分布已经走形的结果</td><td>第 10 节</td></tr>
+    <tr><td><b>检查二 敏感性</b></td><td>δ 网格、reference-based、tipping point 三选一（或并列）</td><td>不做，“结论稳健吗”这个问题等于没有回答；审阅时也第一个被问</td><td>第 11–13 节</td></tr>
+  </tbody>
+</table>
+
+<h3>三个最常被跳过的动作</h3>
+
+<div class="box finding">
+  <span class="t">跳过它们，成本都很低；补回来，都很贵</span>
+  <p><b>① ② 从没做过。</b> 直接开 <code>PROC MI</code>，<code>DISPLAYPATTERN</code> 的默认输出一眼不看——缺失比例和模式恰恰决定了能不能用 <code>MONOTONE</code>、要不要先整形。</p>
+  <p><b>③ 的变量抄了分析模型，却没抄结局。</b> 分析模型把结局放在等式左边，插补模型必须把它放右边当预测变量；漏掉它，插补值就与结局无关，效应被系统性地拉向 0（congeniality，第 8 节）。</p>
+  <p><b>把诊断当成装饰。</b> 诊断不是“跑一下 <code>PLOTS=TRACE</code> 截个图”，是要回答三件事：链收敛了吗、FMI 多大（决定 m 够不够）、插补值的分布有没有跑到观测范围之外。</p>
+</div>
+
+<p>第一次读，建议按 ①→⑥ 顺着读；手上正有项目在审，可以先翻到第 15 节“拆一份真实的 SAP”，看一套方法怎么落成代码，再回头补细节。</p>
+
+<div class="box note">
+  <span class="t">可交互版</span>
+  <p>同目录下的 <code>mi-workflow.html</code> 是这张图的可交互版本：可缩放、可切深浅色、可逐条点亮路径，也能导出 SVG / PNG。它是独立页面，不带本报告的正文——看图用它，读文字用本页。发布时两个文件一起带上即可。</p>
+</div>
+
+<h2><span class="n">3</span>缺失机制：MCAR、MAR、MNAR</h2>
+<p class="lede">机制不是一个可以“检验出来”的属性，而是一个必须写进 SAP 的假设。</p>
+
+<p>设 <b>Y</b> 为完整数据，拆成观测部分 <b>Y<sub>obs</sub></b> 与缺失部分 <b>Y<sub>mis</sub></b>；<b>R</b> 是缺失指示矩阵（1 = 观测到）。三种机制的区别只有一句话：缺失概率条件在什么上面。</p>
+
+<table>
+  <thead><tr><th style="width:12%;">机制</th><th style="width:30%;">形式化定义</th><th style="width:33%;">直白解释</th><th style="width:25%;">临床例子</th></tr></thead>
+  <tbody>
+    <tr><td><b>MCAR</b></td><td>P(<b>R</b> | <b>Y<sub>obs</sub></b>, <b>Y<sub>mis</sub></b>) = P(<b>R</b>)</td><td>缺失与任何数据都无关</td><td>样本运输中试管破损、离心机故障</td></tr>
+    <tr><td><b>MAR</b></td><td>P(<b>R</b> | <b>Y<sub>obs</sub></b>, <b>Y<sub>mis</sub></b>) = P(<b>R</b> | <b>Y<sub>obs</sub></b>)</td><td>缺失只与<strong>已观测</strong>的数据有关</td><td>基线更重的受试者更容易脱落；上一访视恶化者更容易退出</td></tr>
+    <tr><td><b>MNAR</b></td><td>P(<b>R</b> | <b>Y<sub>obs</sub></b>, <b>Y<sub>mis</sub></b>) 依赖 <b>Y<sub>mis</sub></b></td><td>缺失与<strong>未观测</strong>的结局本身有关</td><td>因为“觉得没效”而退出，退出时的真实评分从未被记录</td></tr>
+  </tbody>
+</table>
+
+<p>MAR 这个缩写最容易误导人。它不表示“随机缺失”，而是“<strong>给定观测数据后</strong>，缺失才可以当作随机”。同一个试验，把基线、既往访视、不良事件、合并用药都放进模型，可能就足以让 MAR 成立；只放一个基线，MAR 就很可能不成立。这也是为什么插补模型里变量选得对不对，比用 MCMC 还是 FCS 重要得多。</p>
+
+<figure>
+  <div class="widget" id="w-mech">
+    <div class="w-head">
+      <span class="w-kicker">互动 1</span>
+      <span class="w-title">机制如何制造偏倚</span>
+      <div class="w-btns" role="group" aria-label="缺失机制">
+        <button data-mech="mcar" class="on">MCAR</button>
+        <button data-mech="mar">MAR</button>
+        <button data-mech="mnar">MNAR</button>
+        <button data-mech="resample" class="ghost">重新抽样</button>
+      </div>
+    </div>
+    <canvas id="c-mech" height="330" aria-label="不同缺失机制下的散点与完整病例偏倚"></canvas>
+    <div class="w-read">
+      <span>真实 Δ <b id="mech-true">—</b></span>
+      <span>完整病例 Δ <b id="mech-cc">—</b></span>
+      <span>校正基线 Δ <b id="mech-adj">—</b></span>
+      <span>偏倚 <b id="mech-bias">—</b></span>
+      <span class="w-note" id="mech-msg">—</span>
+    </div>
+    <div class="w-foot">灰点为未观测到的真实值，仅用于教学；实际分析中看不到。Δ 为第 12 周相对基线的变化值之差（负值 = 试验组改善更多）。</div>
+  </div>
+  <figcaption><b>图 2</b>　三种机制下，完整病例分析与真实治疗效应的偏离。MAR 的偏倚来自“缺失与已观测的基线相关”，条件在基线后可以修正；MNAR 的偏倚无法用观测变量修正。</figcaption>
+</figure>
+
+<h3>机制判断：能做什么、不能做什么</h3>
+<p><strong>不能做的：</strong>从数据里“检验”出 MAR 或 MNAR。MAR 与 MNAR 对观测数据的似然可以完全相同，这是不可识别（unidentifiable）的，不是样本量不够。任何声称“检验了缺失机制”的输出，最多只检验了 MCAR。</p>
+
+<p><strong>能做的：</strong>四件事，按顺序做。</p>
+<ol>
+  <li><b>看缺失的形态。</b>按访视、按治疗组、按中心列出缺失率；看是间歇缺失还是脱落；看脱落集中在哪个访视。这一步用 <code>proc mi nimpute=0 displaypattern=all</code> 就能出缺失模式表。</li>
+  <li><b>比较完成者与脱落者。</b>在<em>已观测</em>的基线、既往访视、人口学特征上做描述性比较。差异明显，说明 MCAR 基本可以排除，MAR 是更合理的起点。</li>
+  <li><b>做 Little 的 MCAR 检验。</b>SAS 没有内置过程。可用的做法是用 <code>proc mi nimpute=0</code> 配 <code>em outem=</code> 取 EM 估计，再在 IML 里算 χ²；SAS 支持社区与应用缺失数据网站都有现成宏 <em class="ev">[实践]</em>。注意它只能拒绝 MCAR，不能证明 MCAR，且假设多元正态、对稀疏模式功效很低。</li>
+  <li><b>写清楚临床假设。</b>脱落原因（不良事件、缺乏疗效、失访、撤回同意）比任何统计检验都更能说明机制。理由不同，MAR 的可信度不同：因中心搬迁失访，MAR 往往可信；因“觉得没效”退出，MNAR 的嫌疑就很大。</li>
+</ol>
+
+<div class="box finding">
+  <span class="t">常见误判</span>
+  <p>“因不良事件脱落 = MNAR”并不成立。如果不良事件本身被完整记录并放进插补模型，脱落后的结局在给定 AE 与既往评分后仍可能是 MAR。反过来，“失访 = MAR”也不成立：失访者往往正是病情变化最大的人，只是变化没被记录。判断的依据是<strong>缺失概率是否依赖未观测的结局</strong>，不是脱落原因的名字。</p>
+</div>
+
+<h2><span class="n">4</span>缺失模式：monotone 与 non-monotone</h2>
+<p class="lede">SAS 让你在三个语句里选一个，而选择的第一约束不是统计，是数据形状。</p>
+
+<p><b>单调缺失（monotone）</b>指存在一个变量顺序，使得“如果某个变量观测到，它前面的变量也都观测到”。纵向试验里的纯脱落数据天然是单调的：受试者在第 j 次访视后退出，第 j+1 次及以后全缺，之前全有。图形上是一个阶梯。</p>
+
+<p><b>非单调（non-monotone / arbitrary）</b>则是阶梯上还有洞：第 8 周缺了，第 12 周又回来了。这在现实中很常见——受试者漏了一次访视，但没有退出。</p>
+
+<figure>
+  <div class="widget" id="w-pattern">
+    <div class="w-head">
+      <span class="w-kicker">互动 2</span>
+      <span class="w-title">单调还是非单调</span>
+      <div class="w-btns">
+        <button id="pat-toggle" class="on">间歇缺失：开</button>
+        <button id="pat-sort" class="ghost">按末次访视排序</button>
+      </div>
+    </div>
+    <div id="pat-grid" class="pat-grid" aria-label="缺失模式矩阵"></div>
+    <div class="w-read">
+      <span>模式 <b id="pat-state">—</b></span>
+      <span>可用语句 <b id="pat-stmt">—</b></span>
+      <span class="w-note">列 = 基线、第 4、8、12 周；实心 = 观测，空心 = 缺失</span>
+    </div>
+    <div class="w-foot">每一行是一个受试者。间歇缺失一旦出现，阶梯就被打断，<code>MONOTONE</code> 语句会直接报错。</div>
+  </div>
+  <figcaption><b>图 3</b>　单调模式是“阶梯”，非单调模式是“阶梯上有洞”。前者可用 <code>MONOTONE</code>，后者必须用 <code>MCMC</code> 或 <code>FCS</code>。</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th style="width:16%;">数据形状</th><th style="width:16%;">PROC MI 语句</th><th style="width:36%;">可用方法</th><th style="width:32%;">典型场景</th></tr></thead>
+  <tbody>
+    <tr><td>单调</td><td><code>MONOTONE</code></td><td>REG、REGPMM、LOGISTIC、DISCRIM、PROPENSITY</td><td>纯脱落、变量按时间排序</td></tr>
+    <tr><td>任意</td><td><code>MCMC</code></td><td>多元正态假设下的数据增广</td><td>连续变量为主、近似正态</td></tr>
+    <tr><td>任意</td><td><code>FCS</code></td><td>逐个变量条件建模，方法可按变量类型选</td><td>连续 + 二分类 + 多分类混合</td></tr>
+  </tbody>
+</table>
+
+<p>三者只能选一个，SAS 文档写得很明确：<code>MONOTONE</code>、<code>MCMC</code>、<code>FCS</code> 不能同时指定；三个都不写时，默认走 <code>MCMC</code> 的默认选项 <em class="ev">[doc]</em>。</p>
+
+<div class="box note">
+  <span class="t">实操顺序</span>
+  <p>先跑 <code>proc mi data=... nimpute=0 displaypattern=all; var ...; run;</code> 看模式表。单调 → 优先 <code>MONOTONE</code>（快、稳定、位移可精确控制）。非单调 → 看变量类型：全连续可以试 <code>MCMC</code>，混合类型直接 <code>FCS</code>。想用 <code>MONOTONE</code> 的非单调数据，得先把间歇缺失补掉——这一步本身就是一次插补，见第 12 节“两步法 B”。</p>
+</div>
+<h2><span class="n">5</span>MCMC：数据增广怎么工作</h2>
+<p class="lede">它假设数据来自多元正态，然后用两个交替的步骤把“参数不确定性”和“缺失值不确定性”互相传播。</p>
+
+<p><code>PROC MI</code> 的 MCMC 方法实现的是数据增广（data augmentation）：一个吉布斯抽样器，在两个步骤之间反复。<em class="ev">[doc]</em></p>
+
+<ul>
+  <li><b>P-step（Posterior Step）</b>：给定当前“补全”的数据（观测值 + 上一轮插补值），从参数的后验分布里抽一组 (μ, Σ)。</li>
+  <li><b>I-step（Imputation Step）</b>：给定这组参数，从缺失值的条件预测分布里抽插补值。</li>
+</ul>
+
+<p>交替进行，链最终收敛到 (μ, Σ, <b>Y<sub>mis</sub></b>) 的联合后验。关键在于：每一轮抽出的参数不同，所以插补值不只反映“回归预测的随机误差”，还反映“我们连回归系数本身都不确定”。后者正是单一插补缺失的那一块。</p>
+
+<figure>
+  <div class="widget" id="w-mcmc">
+    <div class="w-head">
+      <span class="w-kicker">互动 3</span>
+      <span class="w-title">P-step 与 I-step 的交替</span>
+      <div class="w-btns">
+        <button id="mcmc-step">单步</button>
+        <button id="mcmc-play">播放</button>
+        <button id="mcmc-reset" class="ghost">重置</button>
+      </div>
+    </div>
+    <canvas id="c-mcmc" height="330" aria-label="MCMC 数据增广的散点与斜率轨迹"></canvas>
+    <div class="w-read">
+      <span>迭代 <b id="mcmc-iter">0</b></span>
+      <span>斜率 <b id="mcmc-beta">—</b></span>
+      <span>残差 SD <b id="mcmc-sigma">—</b></span>
+      <span class="w-note">绿点 = 当前插补值；右侧为斜率轨迹</span>
+    </div>
+    <div class="w-foot">每次“单步”= 一次完整扫描（先 P-step 后 I-step）。真实的 <code>PROC MI</code> 默认 <code>NBITER=200</code> 预烧、<code>NITER=100</code> 间隔，这里只跑 60 步示意。</div>
+  </div>
+  <figcaption><b>图 4</b>　数据增广的收敛过程。插补值（绿）在回归线附近抖动，轨迹（右）从初值走向稳定；预烧期未收敛的抽样不能用于插补。</figcaption>
+</figure>
+
+<h3>PROC MI 里的默认值</h3>
+<p>这些默认值值得记住，因为它们决定了“你什么都没写”时到底跑了什么 <em class="ev">[doc]</em>：</p>
+
+<table>
+  <thead><tr><th style="width:170px;">选项</th><th style="width:130px;">默认值</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td><code>NIMPUTE=</code></td><td>25</td><td>插补数据集个数。SAS/STAT 14.1 起由 5 改为 25</td></tr>
+    <tr><td><code>NBITER=</code></td><td>200</td><td>每条链的预烧迭代数</td></tr>
+    <tr><td><code>NITER=</code></td><td>100</td><td>两次插补之间的迭代间隔（稀疏化）</td></tr>
+    <tr><td><code>CHAIN=</code></td><td>SINGLE</td><td>所有插补来自同一条链</td></tr>
+    <tr><td><code>PRIOR=</code></td><td>JEFFREYS</td><td>非信息先验；小样本/高缺失可改 <code>RIDGE=</code></td></tr>
+    <tr><td><code>INITIAL=</code></td><td>EM</td><td>用 EM 的后验众数起步</td></tr>
+    <tr><td><code>IMPUTE=</code></td><td>FULL</td><td>补全所有缺失；<code>MONOTONE</code> 只补到单调</td></tr>
+  </tbody>
+</table>
+
+<pre><code>/* 任意缺失模式、连续结局：MCMC + 收敛诊断 */
+ods graphics on;
+proc mi data=adeff_wide out=mi_mcmc seed=20261208 nimpute=50;
+  var base y4 y8 y12;
+  mcmc(nbiter=200 niter=100 chain=single prior=jeffreys
+       plots=(trace(mean) acf(mean)));
+run;</code></pre>
+
+<p><code>plots=(trace acf)</code> 不是装饰。迹图（trace）看链有没有漂移或卡在某个区域；自相关图（ACF）看相邻迭代的相关有多强。两者都好，才说明 200 次预烧够用。默认值不是保证。</p>
+
+<h3>什么时候不该用 MCMC</h3>
+<ul>
+  <li><b>变量里有二分类或多分类。</b>MCMC 的联合正态假设对 0/1 变量是错的，插补出来会是 0.37 这种值。用 <code>FCS</code> 配 <code>LOGISTIC</code> / <code>DISCRIM</code>，或者先做 <code>TRANSFORM</code> 也要谨慎。</li>
+  <li><b>变量多、完全观测的记录少。</b>协方差矩阵估计不稳，<code>PRIOR=RIDGE=</code> 可以缓解，但更该做的是删变量。</li>
+  <li><b>强偏态、有界、零膨胀。</b>正态假设会把插补值推到合理范围之外。用 <code>REGPMM</code>（从观测值里挑），或先变换再反变换。</li>
+</ul>
+
+<div class="box takeaway">
+  <span class="t">一句话</span>
+  <p>MCMC 的产物不是“一条回归线”，而是一组随参数不确定性一起抖动的插补值。看迹图确认它抖在稳态上，而不是抖在走向稳态的路上。</p>
+</div>
+
+<h2><span class="n">6</span>FCS / MICE：逐变量条件建模</h2>
+<p class="lede">当变量类型混杂、或者缺失模式太乱，FCS 是 SAS 里最通用的一条路；代价是收敛没有定理保证。</p>
+
+<p>FCS（Fully Conditional Specification），在 R 里叫 MICE（Multiple Imputation by Chained Equations），在 IVEware 里叫 sequential regression。做法是：为每个含缺失的变量指定一个条件模型，用其他变量作预测，按顺序逐个插补，循环若干轮。<em class="ev">[lit 3,13]</em></p>
+
+<figure>
+  <div class="widget" id="w-fcs">
+    <div class="w-head">
+      <span class="w-kicker">互动 4</span>
+      <span class="w-title">链式方程的循环</span>
+      <div class="w-btns">
+        <button id="fcs-step">单步</button>
+        <button id="fcs-play">播放</button>
+        <button id="fcs-reset" class="ghost">重置</button>
+      </div>
+    </div>
+    <div id="fcs-ring" class="fcs-ring" aria-label="FCS 逐变量插补顺序"></div>
+    <div class="w-read">
+      <span>轮次 <b id="fcs-cycle">0</b></span>
+      <span>当前变量 <b id="fcs-cur">—</b></span>
+      <span class="w-note" id="fcs-eq">—</span>
+    </div>
+    <div class="w-foot">每个变量轮流当一次“因变量”，其余变量（含已插补值）当预测项。一轮结束进入下一轮，直到参数稳定。</div>
+  </div>
+  <figcaption><b>图 5</b>　FCS 的一轮。变量顺序由 <code>VAR</code> 语句决定；每个变量在自己的 P-step 里重新拟合条件模型。</figcaption>
+</figure>
+
+<h3>它在数学上并不“干净”</h3>
+<p>FCS 给每个变量各写一个条件分布，但这些条件分布不一定来自同一个联合分布。这种情形叫<strong>不相容（incompatible）</strong>：链可能没有平稳分布，或者停在某个循环上。文献里对这一点有明确讨论，实务上的共识是：大多数真实数据上它工作得很好，但你必须<strong>看迹图</strong>，不能假设它一定收敛 <em class="ev">[lit 3,13]</em>。</p>
+
+<p>这也是 FCS 与 MCMC 的根本差别：MCMC 从一个明确的联合正态模型出发，收敛有理论保证（只要链够长）；FCS 从一个可能不存在的联合模型出发，靠经验判断。</p>
+
+<table>
+  <thead><tr><th style="width:120px;"></th><th>MCMC</th><th>FCS</th></tr></thead>
+  <tbody>
+    <tr><td>联合模型</td><td>显式：多元正态</td><td>隐式：由条件分布拼出来，可能不相容</td></tr>
+    <tr><td>变量类型</td><td>连续、近似正态</td><td>连续 / 二分类 / 多分类可混</td></tr>
+    <tr><td>预烧默认</td><td><code>NBITER=200</code></td><td><code>NBITER=20</code></td></tr>
+    <tr><td>收敛诊断</td><td>迹图、ACF、WLF</td><td>迹图（<code>PLOTS=TRACE</code>）、<code>OUTITER=</code></td></tr>
+    <tr><td>适用</td><td>纯连续、协方差结构重要</td><td>混合类型、任意缺失模式</td></tr>
+  </tbody>
+</table>
+
+<h3>方法要跟变量类型匹配</h3>
+<table>
+  <thead><tr><th style="width:150px;">变量类型</th><th style="width:150px;">FCS 方法</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>连续、近似正态</td><td><code>REG</code></td><td>线性回归 + 参数抽样；最常用</td></tr>
+    <tr><td>连续、偏态/有界</td><td><code>REGPMM</code></td><td>预测均值匹配，从观测值中挑最近的 K 个（默认 K=5），不会造出界外值</td></tr>
+    <tr><td>二分类</td><td><code>LOGISTIC</code></td><td>logit 模型；<code>LINK=LOGIT</code> 为默认</td></tr>
+    <tr><td>无序多分类</td><td><code>DISCRIM</code></td><td>判别函数；默认 <code>PRIOR=JEFFREYS</code></td></tr>
+    <tr><td>有序多分类</td><td><code>LOGISTIC</code></td><td>累积 logit；注意 <code>DESCENDING</code> 的方向</td></tr>
+  </tbody>
+</table>
+
+<p>不写方法时，<code>FCS</code> 对连续变量用 <code>REG</code>、对分类变量用 <code>DISCRIM</code> <em class="ev">[doc]</em>。这个默认对二分类变量未必是最优，重要项目里应当显式写。</p>
+
+<pre><code>/* 混合类型 + 非单调：显式指定每个变量的条件模型，按时间顺序 */
+proc mi data=adeff_wide out=mi_fcs seed=20261208 nimpute=50;
+  class arm site resp4;
+  var base arm site y4 y8 y12 resp4;
+  fcs nbiter=50 plots=(trace(mean));
+  fcs reg(y4  = base arm site);
+  fcs reg(y8  = base arm site y4);
+  fcs reg(y12 = base arm site y4 y8);
+  fcs logistic(resp4 = base arm site y4 y8 y12);
+run;</code></pre>
+
+<p>注意最后一行：<code>resp4</code> 用了所有访视作预测。如果 <code>resp4</code> 是“第 12 周是否应答”，它其实是 <code>y12</code> 的派生变量；把派生变量和它的来源同时放进模型，会引入反馈。这类变量要么不放，要么只用来插补 <code>y12</code>，不要让它反过来预测 <code>y12</code>。</p>
+
+<div class="box finding">
+  <span class="t">FCS 最常见的两个坑</span>
+  <p><b>预烧太短。</b>默认 <code>NBITER=20</code>，比 MCMC 的 200 短一个数量级。变量多、缺失率高时，20 轮常常不够。把 <code>NBITER</code> 调到 50–200，用迹图确认。</p>
+  <p><b>顺序乱。</b>FCS 按 <code>VAR</code> 顺序逐个插补。把第 12 周放在第 8 周前面，第 8 周就会用“未来的”第 12 周来插补——这在纵向数据里是反向因果，会人为削弱治疗效应随时间的变化。</p>
+</div>
+
+<h2><span class="n">7</span>Monotone：最快、最可控的那条路</h2>
+<p class="lede">数据是阶梯形的时候，不要用迭代方法去解一个非迭代就能解的问题。</p>
+
+<p>单调模式下，<code>MONOTONE</code> 语句按 <code>VAR</code> 顺序做顺序回归：第一个含缺失的变量用前面的完整变量回归，第二个用前面所有变量（含刚插补的第一个）回归，依此类推。每一步都是一次独立的参数抽样加一次插补，<strong>没有迭代、没有收敛问题</strong>。</p>
+
+<p>对第 j 个变量：</p>
+<blockquote>Y<sub>j</sub> = β<sub>0</sub> + β<sub>1</sub>Y<sub>1</sub> + … + β<sub>j−1</sub>Y<sub>j−1</sub> + β<sub>arm</sub>·arm + ε，　ε ~ N(0, σ²)</blockquote>
+
+<p>每次插补时，先从后验抽 (β, σ²)，再用这组参数为所有缺失者生成 Y<sub>j</sub>。这就是“proper”插补：参数不确定性进了插补值。</p>
+
+<table>
+  <thead><tr><th style="width:160px;">方法</th><th>适用</th><th style="width:220px;">关键点</th></tr></thead>
+  <tbody>
+    <tr><td><code>REG</code></td><td>连续</td><td>可配 <code>MINIMUM=</code> / <code>MAXIMUM=</code> / <code>ROUND=</code></td></tr>
+    <tr><td><code>REGPMM</code></td><td>连续、偏态</td><td>从观测值中匹配，默认 <code>K=5</code></td></tr>
+    <tr><td><code>LOGISTIC</code></td><td>二分类 / 有序</td><td>可加 <code>DETAILS</code> 看每次的系数</td></tr>
+    <tr><td><code>DISCRIM</code></td><td>无序多分类</td><td>默认 <code>CLASSEFFECTS=EXCLUDE</code></td></tr>
+    <tr><td><code>PROPENSITY</code></td><td>连续或分类</td><td>倾向评分分组，默认 <code>NGROUPS=5</code></td></tr>
+  </tbody>
+</table>
+
+<pre><code>/* 纯脱落、单调模式：顺序回归，臂别与基线作为协变量 */
+proc mi data=adeff_wide out=mi_mono seed=20261208 nimpute=50;
+  class arm site;
+  var base arm site y4 y8 y12;
+  monotone reg;
+run;</code></pre>
+
+<p>不写方法时，连续变量用 <code>REG</code>、分类变量用 <code>DISCRIM</code>，且每个被插补变量默认用 <code>VAR</code> 里它前面的所有变量作协变量 <em class="ev">[doc]</em>。想让某个访视只用部分预测项，就显式写 <code>monotone reg(y8 = base arm y4)</code>。</p>
+
+<h3>为什么敏感性分析偏爱 MONOTONE</h3>
+<p><code>MNAR</code> 语句与 <code>MONOTONE</code> 一起用时，如果被调整的变量是 <code>VAR</code> 里的<strong>最后一个</strong>，位移就是精确的：它不再被用来插补任何后续变量，也没有后续迭代把它“洗掉”。这一点在 tipping point 里非常关键——你设定的 δ 是多少，数据里就真的是多少。第 12 节会看到 FCS 下这个假设如何失效。</p>
+
+<div class="box note">
+  <span class="t">非单调数据想用 MONOTONE</span>
+  <p>两条路：一是 <code>mcmc(impute=monotone)</code>，只补足间歇缺失、把数据整理成单调，再做正式的单调插补；二是先做一次完整的 MCMC/FCS 插补，把间歇缺失填上，再对“脱落后的访视”做单调处理。前者更常见，也更容易解释：第一步只是整形，第二步才是分析模型。</p>
+</div>
+
+<h2><span class="n">8</span>插补模型怎么设</h2>
+<p class="lede">插补模型至少要比分析模型更一般；否则你是在用一把更小的尺子量一个更大的东西。</p>
+
+<p>Meng 把这一点叫做<strong>congeniality</strong>：插补模型与分析模型必须相容。实践上的含义很直接——分析模型里有治疗、访视、治疗×访视、基线、分层因素，插补模型里就必须有这些，而且最好再加上能预测缺失或结局的辅助变量。<em class="ev">[lit 13,19]</em></p>
+
+<table>
+  <thead><tr><th style="width:50%;">应当放进插补模型</th><th>不应当放</th></tr></thead>
+  <tbody>
+    <tr><td>分析模型的全部变量：结局、治疗、访视、治疗×访视</td><td>结局的下游变量（如“是否因疗效退出”）</td></tr>
+    <tr><td>随机化分层因素（site、region、基线分层）</td><td>碰撞变量（collider）：同时受结局与缺失影响</td></tr>
+    <tr><td>基线值、既往访视值</td><td>与结局高度共线的派生变量（应答、阈值事件）</td></tr>
+    <tr><td>能预测缺失的变量（即使不进分析模型）</td><td>未来访视（在顺序回归里尤其）</td></tr>
+  </tbody>
+</table>
+
+<h3>一个必须说清楚的争议：要不要按臂分开插补</h3>
+<p>很多旧程序用 <code>by trt;</code> 把两个臂分开跑 <code>PROC MI</code>。这相当于假设“试验组的缺失者由试验组的完成者代表”，是一个<strong>模式混合（pattern-mixture）假设</strong>，不是 MAR。它在敏感性分析里可以是有意的设计（例如 control-based imputation 就是让试验组脱落者借用对照组的轨迹），但作为 MAR 主分析的默认做法，它会扭曲治疗效应：如果治疗有效，试验组完成者的结局本来就和对照组不同，分开插补等于把这个差异也复制给了缺失者，方向取决于缺失比例。</p>
+
+<p>MAR 主分析的正确做法是：<strong>两个臂放在同一个插补模型里，把 arm 作为协变量（以及必要的 arm×visit 交互）</strong>。这样缺失者的预测同时借用两臂的信息，治疗效应由分析模型估计，而不是由插补过程预先决定。</p>
+
+<h3>变换、边界与取整</h3>
+<p>连续但有明确范围的量表（0–100、HAMD-17 的 0–52），正态插补会造出负数或超界值。三种处理，优先级从高到低：</p>
+<ol>
+  <li><code>REGPMM</code>：从观测值里匹配，天然不越界，分布形状也更接近真实。</li>
+  <li><code>MINIMUM=</code> / <code>MAXIMUM=</code>：越界就重抽。文档说明这适用于 MCMC、单调回归与 FCS 回归 <em class="ev">[doc]</em>。</li>
+  <li><code>TRANSFORM</code>：先做对数/平方根等变换，插补后反变换。注意反变换会把均值拉偏，解释时要小心。</li>
+</ol>
+
+<p><code>ROUND=</code> 只影响呈现精度，不解决分布问题。给 0–52 的量表设 <code>round=1</code> 是合理的；用它去“压住”越界值是错的。</p>
+
+<h3>派生变量：SAS 没有 passive imputation</h3>
+<p>MICE 里有 passive imputation：先插补身高和体重，再被动算出 BMI，保证三者一致。SAS 的 <code>PROC MI</code> 没有这个机制。可选的做法：插补组成变量，分析前再派生（推荐）；或者用 <code>TRANSFORM</code> 建立确定关系（只支持少数变换）；或者直接插补派生变量，但接受它与组成变量不一致的风险。第一种最干净，也最容易在 define.xml / 注释里解释。</p>
+
+<table>
+  <thead><tr><th style="width:220px;">错误做法</th><th>后果</th><th style="width:230px;">正确做法</th></tr></thead>
+  <tbody>
+    <tr><td><code>by trt;</code> 分开插补当主分析</td><td>把治疗效应复制进插补值，MAR 假设被替换成 PMM</td><td>合并建模，arm 作协变量</td></tr>
+    <tr><td>插补模型只放基线</td><td>与分析模型不相容，治疗效应被稀释</td><td>放入分析模型全部变量 + 辅助变量</td></tr>
+    <tr><td>把“是否应答”当预测项去插补结局</td><td>反馈回路，插补值被结果导向</td><td>应答变量只作为被插补对象，不作预测项</td></tr>
+    <tr><td>用未来访视插补当前访视</td><td>反向因果，治疗效应的时间结构被抹平</td><td><code>VAR</code> 按时间排序，或用顺序 FCS</td></tr>
+    <tr><td>变量越多越好</td><td>协方差估计不稳、事件数不足</td><td>按预测力筛选，必要时 <code>PRIOR=RIDGE=</code></td></tr>
+  </tbody>
+</table>
+<h2><span class="n">9</span>Rubin's rules 与 MIANALYZE</h2>
+<p class="lede">合并的不是数据，是 m 组估计；组间方差就是“如果重新插补一次，答案会变多少”。</p>
+
+<p>对每个参数 θ，m 个完整数据集给出 m 组估计 Q<sub>i</sub> 与标准误 U<sub>i</sub>。合并公式如下 <em class="ev">[lit 2,17]</em>：</p>
+
+<blockquote>
+Q̄ = (1/m) Σ Q<sub>i</sub>　；　Ū = (1/m) Σ U<sub>i</sub>　；　B = 1/(m−1) Σ (Q<sub>i</sub> − Q̄)²<br>
+T = Ū + (1 + 1/m) B　；　SE = √T<br>
+ν = (m − 1) · [1 + Ū / ((1 + 1/m) B)]²
+</blockquote>
+
+<p>T 的两项各有含义：Ū 是“如果数据完整，标准误有多大”；(1 + 1/m)B 是“因为只抽了 m 组插补而额外增加的不确定性”。m → ∞ 时后一项趋于 B，仍不为零——这就是插补本身的不确定性，单一插补把它当成了零。</p>
+
+<p>两个派生量在审阅时最有用：</p>
+<ul>
+  <li><b>FMI（fraction of missing information）</b>γ = (1 + 1/m)B / T。它衡量“这个参数有多少信息是因为缺失而丢掉的”。注意它不等于缺失比例：缺失 30% 的结局，治疗效应的 FMI 可能只有 10%，也可能高达 40%，取决于缺失与治疗效应的关系。</li>
+  <li><b>相对效率 RE</b> = (1 + γ/m)<sup>−1</sup>。它衡量“用 m 组而不是无穷组插补，损失了多少效率”。γ=0.3、m=5 时 RE≈0.943；m=20 时≈0.985。这就是“m=5 够用”这个老说法的来源——它只管点估计的效率。</li>
+</ul>
+
+<figure>
+  <div class="widget" id="w-rubin">
+    <div class="w-head">
+      <span class="w-kicker">互动 5</span>
+      <span class="w-title">Rubin's rules 计算器</span>
+      <div class="w-btns"><button id="rubin-reset" class="ghost">恢复默认</button></div>
+    </div>
+    <div class="rubin-controls">
+      <label>插补数 m <input type="range" id="rb-m" min="2" max="100" step="1" value="20"><output id="rb-m-v">20</output></label>
+      <label>组内方差 Ū <input type="range" id="rb-u" min="0.02" max="0.60" step="0.01" value="0.12"><output id="rb-u-v">0.12</output></label>
+      <label>组间方差 B <input type="range" id="rb-b" min="0.00" max="0.40" step="0.005" value="0.06"><output id="rb-b-v">0.060</output></label>
+    </div>
+    <div class="rubin-out" id="rb-out" aria-live="polite"></div>
+    <div class="w-foot">Q̄ 固定为 0，因此输出的是置信区间半宽。Ū 与 B 都是<strong>方差</strong>，不是标准误；真实分析里由 m 组估计算出来，这里让你手动调。</div>
+  </div>
+  <figcaption><b>图 6</b>　m、组内方差与组间方差如何共同决定标准误、自由度与 FMI。把 m 从 5 拉到 100，看区间宽度和 FMI 各变多少。</figcaption>
+</figure>
+
+<h3>MIANALYZE 的一个默认值，值得单独说</h3>
+<p><code>PROC MIANALYZE</code> 的 <code>EDF=</code> 默认是无穷大，也就是<strong>不做小样本自由度校正</strong> <em class="ev">[doc]</em>。Rubin 的 ν 本身已经考虑了组间方差，但当完整数据的自由度有限（比如 n=60、参数 5 个），它仍然偏乐观。这时应当显式给 <code>EDF=</code> 完整数据的自由度（n − 参数个数），SAS 会按 Barnard–Rubin 的方法调整。</p>
+
+<pre><code>/* 每个插补数据集各跑一次分析，收集参数估计 */
+ods output ParameterEstimates=pe;
+proc glm data=mi_long;
+  by _Imputation_;
+  class arm;
+  model chg12 = arm base / solution;
+run;
+ods output close;
+
+/* 合并：EDF 给完整数据的残差自由度 */
+proc mianalyze data=pe edf=236;
+  modeleffects arm;
+run;</code></pre>
+
+<p>不是所有过程都能直接喂给 <code>MIANALYZE</code>。能直接给 <code>PARMS=</code> 的是“估计值 + 标准误”这一对；需要协方差矩阵的（如多参数联合检验、<code>MULT</code>）还要 <code>COVB=</code> 或 <code>XPXI=</code>。遇到不支持的模型，标准做法是 <code>ODS OUTPUT</code> 出估计与标准误，再手工构造 <code>PARMS=</code> 数据集。</p>
+
+<table>
+  <thead><tr><th style="width:190px;">分析</th><th style="width:230px;">怎么喂给 MIANALYZE</th><th>注意</th></tr></thead>
+  <tbody>
+    <tr><td>ANCOVA / 线性模型</td><td><code>ods output ParameterEstimates=</code></td><td>最直接；<code>EDF</code> 要给残差自由度</td></tr>
+    <tr><td>Logistic / 生存</td><td>同上，参数在 log 尺度</td><td>合并后再反变换；不能先反变换再合并</td></tr>
+    <tr><td>LS means / 对比</td><td><code>ods output LSMeans=</code> 或 <code>Estimates=</code></td><td>对比的 SE 必须来自同一模型</td></tr>
+    <tr><td>多参数联合</td><td><code>PARMS=</code> + <code>COVB=</code> + <code>MULT</code></td><td>需要每个插补的协方差矩阵</td></tr>
+  </tbody>
+</table>
+
+<div class="box takeaway">
+  <span class="t">一句话</span>
+  <p>报告 MI 结果时，点估计、95% CI、p 值之外，至少再报 <b>m</b>、<b>FMI</b> 和<b>插补模型</b>。没有这三样，审阅者无法判断结论是数据的，还是插补设定造出来的。</p>
+</div>
+
+<h2><span class="n">10</span>诊断与评估</h2>
+<p class="lede">MI 没有“拟合优度”这种单一指标；它要回答的是四个不同的问题。</p>
+
+<table>
+  <thead><tr><th style="width:120px;">问题</th><th style="width:300px;">看什么</th><th>不通过的样子</th></tr></thead>
+  <tbody>
+    <tr><td><b>链收敛了吗</b></td><td>迹图、ACF、WLF；不同种子重跑</td><td>迹图有趋势或台阶；ACF 衰减极慢；换种子结果差很多</td></tr>
+    <tr><td><b>插补值像观测值吗</b></td><td>同历史下的均值、SD、范围；密度叠加</td><td>插补均值系统性偏移；出现负数/超界；方差明显被压缩</td></tr>
+    <tr><td><b>信息丢了多少</b></td><td>FMI、RE</td><td>FMI 接近 1；RE 明显低于 0.9（m 太小）</td></tr>
+    <tr><td><b>模型相容吗</b></td><td>插补模型是否含分析模型的全部变量与交互</td><td>分析模型加了治疗×访视，插补模型没有</td></tr>
+  </tbody>
+</table>
+
+<h3>本案例的诊断数字</h3>
+<p>下表来自第 14 节的模拟试验（m = 50）。观测列是第 12 周实际观测到的人，插补列是模型补出来的人；两列的均值与 SD 接近，说明插补没有把分布整体推走。</p>
+
+<table>
+  <thead><tr><th style="width:120px;">组</th><th>观测（n）</th><th>插补（n/组/次）</th><th>观测均值</th><th>插补均值</th><th>观测 SD</th><th>插补 SD</th></tr></thead>
+  <tbody>
+    <tr><td>对照</td><td class="num">78</td><td class="num">42</td><td class="num">1.29</td><td class="num">1.34</td><td class="num">3.15</td><td class="num">2.82</td></tr>
+    <tr><td>试验</td><td class="num">81</td><td class="num">39</td><td class="num">-2.22</td><td class="num">-2.24</td><td class="num">2.52</td><td class="num">2.95</td></tr>
+  </tbody>
+</table>
+
+<p>治疗效应的 FMI 是 <b>0.364</b>。这个数不算低：缺失率 35.0% / 32.5%，而 FMI 比缺失率还高一点，说明缺失者的结局与治疗效应有关系（不是随机丢的）。对应的 RE 是 0.993，在 m = 50 下几乎没有效率损失。</p>
+
+<h3>m 要多少</h3>
+<p>“m = 5 足够”只在关心点估计时成立。若希望标准误本身可复现，von Hippel 给出的二次规则是 <em class="ev">[lit 14]</em>：</p>
+<blockquote>m ≈ 1 + df · γ²</blockquote>
+<p>γ 是 FMI，df 是你希望标准误达到的自由度（比如 100）。以本案例 γ = 0.364 计，m ≈ 1 + 100 × 0.364² ≈ 14。项目里用 m = 50 或 100 并不浪费；<code>PROC MI</code> 的默认值从 5 改成 25，正是因为这类考虑。</p>
+
+<p>反过来说，m 不是越大越好：m 翻倍，运行时间翻倍，而 RE 的改善是 (1+γ/m)<sup>−1</sup> 这种双曲线，很快饱和。先用小 m 做一次试点，拿到 FMI，再按上面的规则定最终 m，是更经济的做法。</p>
+
+<div class="box note">
+  <span class="t">交付前至少跑一遍这个</span>
+  <p>换一个 <code>SEED=</code>，同样 m，重跑 MI 与 MIANALYZE，把关键估计与 p 值并排放。差异应当在你事先声明的精度范围内（例如点估计差异 &lt; 0.05×SE）。差异大，说明 m 不够或链没收敛，不是“SAS 不稳定”。</p>
+</div>
+
+<h2><span class="n">11</span>MAR 之外：delta 与 reference-based</h2>
+<p class="lede">MNAR 无法从数据里估计，只能被“设定”；敏感性分析的任务是把设定摊开给人看。</p>
+
+<p>处理 MNAR 有两条建模路线，方向相反 <em class="ev">[lit 1,6]</em>：</p>
+<ul>
+  <li><b>选择模型（selection model）</b>：先建结局分布，再建“缺失概率依赖结局”的机制。参数是缺失概率的回归系数，临床很难直接解释。</li>
+  <li><b>模式混合模型（pattern mixture model, PMM）</b>：先按缺失模式分层，再在层内建结局模型。参数是“脱落者与完成者的均值差”，临床一句话就能说清。MI 是实现 PMM 最方便的工具。</li>
+</ul>
+
+<p>临床试验里常用的四种设定：</p>
+
+<table>
+  <thead><tr><th style="width:110px;">方法</th><th>临床假设（一句话）</th><th style="width:200px;">PROC MI 实现</th><th style="width:120px;">保守方向</th></tr></thead>
+  <tbody>
+    <tr><td><b>Delta adjustment</b></td><td>试验组脱落者比同类完成者平均差 δ 分</td><td><code>mnar adjust(... / shift=δ)</code></td><td>随 δ 单调</td></tr>
+    <tr><td><b>Copy reference (CR)</b></td><td>停药后按对照组的轨迹走</td><td><code>mnar model(...)</code>，以对照为模型来源</td><td>较强</td></tr>
+    <tr><td><b>Jump to reference (J2R)</b></td><td>停药瞬间跳到对照组水平，之后按对照组轨迹</td><td>CR 的模型 + 基线差 <code>shift</code></td><td>最强</td></tr>
+    <tr><td><b>CIR</b></td><td>停药后与对照组<strong>平行</strong>，保留已有增量</td><td>CR 的模型 + 增量 <code>shift</code></td><td>中等</td></tr>
+  </tbody>
+</table>
+
+<p>CR / J2R / CIR 的区别只在“停药后保留多少此前的治疗获益”：CR 保留到末次观测，J2R 一点都不保留，CIR 保留增量但不保留水平差。三者的选择是临床问题，不是统计问题。Carpenter 等把这一族统称为 reference-based imputation，Cro 等给出了面向连续结局的实操指南 <em class="ev">[lit 15,16]</em>。</p>
+
+<h3>Delta 怎么定</h3>
+<p>δ 不是估计出来的，是从试验外部找依据的：同类适应症的历史数据、临床专家对“ plausible worst case ”的判断、MCID（最小临床重要差值）、或者干脆做成网格扫一遍。三种常见取法：</p>
+<ul>
+  <li><b>锚定 MCID：</b>δ = 1×MCID，问“脱落者平均差一个临床重要差值，结论还成立吗”。</li>
+  <li><b>锚定历史对照：</b>用同类药停药后的平均恶化幅度。</li>
+  <li><b>网格 + tipping point：</b>不预设单一 δ，而是扫一个范围，报告结论在哪个 δ 翻转。</li>
+</ul>
+
+<div class="box finding">
+  <span class="t">不要做的事</span>
+  <p>先跑出一个不显著的 δ，再回头写“这个 δ 是合理的”。这叫结果导向选择假设，和 p-hacking 同一性质。δ 的范围与依据必须在揭盲前写进 SAP，敏感性分析报告全部 δ 的结果，而不是只报翻转的那个。</p>
+</div>
+
+<h2><span class="n">12</span>两步法：从 MAR 插补到 MNAR 调整</h2>
+<p class="lede">“两步法”在临床试验语境里有两个不同含义，先分清，再谈实现。</p>
+
+<p><b>两步法 A（分析意义上的两步）：</b>第一步在 MAR 下做 MI，得到 m 套完整数据；第二步对这些数据里“脱落后的插补值”施加 δ 位移，再分别分析、用 Rubin 规则合并。这是 Ratitch 等所说的第三种变体（对所有访视、在 MAR 插补完成后再调整），也是很多公司 TFL 里“MI + delta”的实际写法。<em class="ev">[lit 6,7]</em></p>
+
+<p><b>两步法 B（数据整形意义上的两步）：</b>第一步用 <code>MCMC</code> 把间歇缺失补掉，使数据变成单调；第二步用 <code>MONOTONE</code> 做正式的序贯插补。第一步只是为了让 <code>MONOTONE</code> 能用。</p>
+
+<p>两者不是一回事，也不互斥：可以先做 B 整形，再做 A 调整。容易混淆的还有 von Hippel 的“两阶段”（先小 m 试点、再算所需 m），那是关于 m 的选择，与 MNAR 无关。</p>
+
+<h3>两步法 A 的两种写法</h3>
+<p><b>写法一：让 <code>PROC MI</code> 一次完成。</b><code>MNAR</code> 语句只能在 <code>MONOTONE</code> 或 <code>FCS</code> 之后使用；<code>ADJUST</code> 负责给指定观测子集的插补值加位移 <em class="ev">[doc]</em>。</p>
+
+<pre><code>/* 单调数据；对试验组第 12 周的插补值加 4 分（更差） */
+proc mi data=adeff_wide out=mi_delta4 seed=20261208 nimpute=50;
+  class arm;
+  var base arm y4 y8 y12;
+  monotone reg;
+  mnar adjust(y12 / shift=4 adjustobs=(arm='1'));
+run;</code></pre>
+
+<p><b>写法二：先 MAR 插补，再在 DATA 步里位移。</b>这样位移量是显式的、可审计的，也不依赖 <code>PROC MI</code> 内部迭代顺序。</p>
+
+<pre><code>/* 第一步：纯 MAR 插补，保留 _Imputation_ 与缺失标记 */
+proc mi data=adeff_wide out=mi_mar seed=20261208 nimpute=50;
+  class arm;
+  var base arm y4 y8 y12;
+  monotone reg;
+run;
+
+/* 第二步：只对“第 12 周原本缺失的试验组受试者”加 δ */
+data mi_shift;
+  set mi_mar;
+  if arm='1' and miss12=1 then y12 = y12 + 4;
+run;</code></pre>
+
+<p>写法二的位移<strong>精确等于 δ</strong>，因为它在插补完成后直接改数，没有任何后续模型再碰它。代价是：它不改变插补之间的组间方差，Rubin 的 T 里 (1+1/m)B 这一项不会因为 δ 而增加。这一点在文献里有讨论：reference-based 与 post-hoc 位移下，Rubin 方差是否等于重复抽样的方差，并没有理所当然的答案 <em class="ev">[lit 15,16]</em>。保守的做法是把 δ 当作固定偏移报告，并在 SAP 里说明方差未额外膨胀。</p>
+
+<h3>为什么 <code>MNAR</code> + <code>FCS</code> 的位移会不准</h3>
+<p>这是 PharmaSUG 2023 SD-069 的核心发现，也是审阅时最容易被问住的地方。默认 <code>FCS REG</code> 用“所有其他变量”预测每个变量，包括被调整的目标访视。于是发生两件事：</p>
+<ol>
+  <li>被 δ 调整过的第 12 周值，被拿去插补其他访视的缺失；</li>
+  <li>其他访视的插补值，又在下一轮反过来影响第 12 周的插补。</li>
+</ol>
+<p>结果是最终数据里的实际位移偏离设定值。SD-069 给出的实测差距如下 <em class="ev">[lit 9]</em>：</p>
+
+<table>
+  <thead><tr><th style="width:160px;">设定 shift</th><th>实际平均 shift（试验组）</th><th>设定 shift</th><th>实际平均 shift（对照组）</th></tr></thead>
+  <tbody>
+    <tr><td class="num">−5</td><td class="num">−6.8</td><td class="num">1</td><td class="num">1.4</td></tr>
+    <tr><td class="num">−4</td><td class="num">−5.5</td><td class="num">2</td><td class="num">2.8</td></tr>
+    <tr><td class="num">−3</td><td class="num">−4.1</td><td class="num">3</td><td class="num">4.2</td></tr>
+    <tr><td class="num">−2</td><td class="num">−2.8</td><td class="num">4</td><td class="num">5.6</td></tr>
+    <tr><td class="num">−1</td><td class="num">−1.4</td><td class="num">5</td><td class="num">7.0</td></tr>
+  </tbody>
+</table>
+
+<p>设定 −5，实际 −6.8：差 36%。如果 δ 是“1 个 MCID”，这个偏差足以改变结论的解读。</p>
+
+<p><b>修正办法</b>（同一篇论文提出）：把 FCS 写成顺序式，且<strong>目标访视永远不出现在任何 FCS 回归的右侧</strong>。这样它不会被用来插补别人，也就不会被迭代改回来。</p>
+
+<pre><code>/* 目标为 y12：y12 只作因变量，不作任何其他变量的预测项 */
+proc mi data=adeff_wide out=mi_fcs_seq seed=20261208 nimpute=50;
+  class arm site;
+  var base arm site y4 y8 y12;
+  fcs nbiter=50;
+  fcs reg(y4  = base arm site);
+  fcs reg(y8  = base arm site y4);
+  fcs reg(y12 = base arm site y4 y8);
+  mnar adjust(y12 / shift=4 adjustobs=(arm='1'));
+run;</code></pre>
+
+<p>还有两个附带条件：基线变量必须完整；若有缺失，必须显式给它们写 FCS 语句，否则默认模型会把 <code>y12</code> 当成预测项去补基线，反馈又回来了 <em class="ev">[lit 8,17]</em>。</p>
+
+<h3>二分类终点：位移不在你想的那个尺度上</h3>
+<p>用 <code>LOGISTIC</code> 插补二分类结局时，<code>SHIFT=</code> 加在 <strong>logit 尺度</strong>上。logit 上加一个常数，概率尺度上的变化不是常数：原来 p=0.5 时移动很大，p=0.95 时几乎移不动。因此“把应答率降低 10 个百分点”这种设定，无法用单一的 <code>SHIFT=</code> 精确实现；SD-069 明确指出，二分类终点基于应答率的精确 shift 不能靠 <code>MNAR</code> 语句达成 <em class="ev">[lit 9]</em>。可行的替代是直接在概率尺度上抽样（按目标应答率生成 0/1），代价是要自己写代码，且方差传播要另做处理。</p>
+
+<div class="box takeaway">
+  <span class="t">一句话</span>
+  <p>两步法的“精确”来自一个条件：被调整的值在之后不再参与任何建模。做不到这一点（FCS 默认、目标访视被当预测项、基线有缺失），δ 就只是名义上的 δ，必须在输出里核对实际位移。</p>
+</div>
+<h2><span class="n">13</span>Tipping point：把 δ 扫成一条曲线</h2>
+<p class="lede">它不告诉你“有没有 MNAR”，它告诉你“要多极端的 MNAR 才能推翻结论”。</p>
+
+<p>Tipping point 分析是把 delta adjustment 做成网格：对一串 δ 分别插补、分析、合并，画出 p 值（或治疗效应）随 δ 变化的曲线，找到结论翻转的那个点 <em class="ev">[9]</em>。实现上有两步：</p>
+
+<ol>
+  <li>在 MAR 下生成 m 套插补数据（或对每个 δ 重新跑一次 <code>PROC MI</code> + <code>MNAR</code>）；</li>
+  <li>对每个 δ 跑分析模型，用 <code>PROC MIANALYZE</code> 合并，记录点估计、SE、p。</li>
+</ol>
+
+<p>更常见的是二维网格：试验组用 k<sub>1</sub>、对照组用 k<sub>2</sub>，两臂的缺失假设可以不同。只调试验组是“最坏情况”的常用简化，但监管更愿意看到两臂都能被独立设定 <em class="ev">[9]</em>。</p>
+
+<figure>
+  <div class="widget" id="w-tip">
+    <div class="w-head">
+      <span class="w-kicker">互动 6</span>
+      <span class="w-title">δ 扫描与临界点</span>
+      <div class="w-btns"><button id="tip-reset" class="ghost">回到 δ=0</button></div>
+    </div>
+    <canvas id="c-tip" height="340" aria-label="p 值随 delta 变化的曲线"></canvas>
+    <div class="tip-controls">
+      <label>δ（试验组脱落者额外恶化，分） <input type="range" id="tip-d" min="0" max="10" step="0.5" value="0"><output id="tip-d-v">0.0</output></label>
+      <div class="w-read" id="tip-read">
+        <span>Δ <b id="tip-q">—</b></span>
+        <span>95% CI <b id="tip-ci">—</b></span>
+        <span>p <b id="tip-p">—</b></span>
+      </div>
+    </div>
+    <div class="w-foot">曲线来自第 14 节模拟数据（m = 50，两臂合计 240 例）。p 为双侧；越过 0.05 后继续增大 δ，效应会穿过 0，p 又会下降——<b>临界点取第一次穿越</b>。</div>
+  </div>
+  <figcaption><b>图 7</b>　p 值随 δ 的曲线。δ* ≈ 7.5 分：试验组脱落者平均要比同类完成者差这么多，第 12 周的差异才不再显著。</figcaption>
+</figure>
+
+<h3>怎么读这个数</h3>
+<p>δ* 本身没有“好/坏”，要拿它跟<strong>临床上可能的恶化幅度</strong>比。本案例的量表是 HAMD-17 变化值，2–3 分已经是临床可感知的差异；要 7.5 分才翻转，意味着“所有脱落者都比完成者差了一个数量级”，这在临床上不太可信——结论可以称为稳健。</p>
+
+<p>反过来，如果 δ* 只有 1.2 分，而“因疗效不佳退出”的人平均恶化 3 分是很常见的，那这个结论就经不起推敲。这时该做的不是换一个 δ，而是回到 estimand：这个终点、这个人群，是否本来就该用 hypothetical 策略？</p>
+
+<table>
+  <thead><tr><th style="width:200px;">结果</th><th>可以怎么写</th><th style="width:220px;">不可以怎么写</th></tr></thead>
+  <tbody>
+    <tr><td>δ* 远大于临床可信范围</td><td>“结论对合理的 MNAR 偏离稳健”</td><td>“证明了数据是 MAR”</td></tr>
+    <tr><td>δ* 落在可信范围内</td><td>“结论对脱落假设敏感，需结合临床解读”</td><td>“治疗无效”</td></tr>
+    <tr><td>扫完范围都没翻转</td><td>“在 0–10 分范围内未观察到翻转”</td><td>“不存在 tipping point”</td></tr>
+    <tr><td>p 在 0.05 附近来回穿</td><td>报告整条曲线与网格精度</td><td>只报第一个显著/不显著的点</td></tr>
+  </tbody>
+</table>
+
+<h3>实施细节决定结论</h3>
+<ul>
+  <li><b>调谁。</b>只调“脱落后的访视”，还是连间歇缺失也调？前者对应“停药后恶化”，后者等于说“漏一次访视的人也更差”，临床含义不同。</li>
+  <li><b>调几个访视。</b>只在首个缺失访视加一次 δ（Ratitch 变体 1），还是每个缺失访视都加（变体 2），还是 MAR 全插补后统一加（变体 3）。三种的实际位移曲线不一样。</li>
+  <li><b>网格精度。</b>δ 步长 0.5 与 1.0 给出的 δ* 可以差半个点。报告时写清步长与插值方法。</li>
+  <li><b>终点数量。</b>主终点、关键次要终点各做各的，不要用一个 δ 套所有终点；不同量表的 1 分不是同一个东西。</li>
+</ul>
+
+<pre><code>/* 简化骨架：δ 网格 + MI + MIANALYZE，结果追加到一个汇总集 */
+%macro tip(grid=0 2 4 6 8 10, m=50, seed=20261208);
+  %local i d;
+  %let i = 1;
+  %do %while(%scan(&grid., &i.) ne );
+    %let d = %scan(&grid., &i.);
+
+    proc mi data=adeff_wide out=mi_tip seed=&seed. nimpute=&m. noprint;
+      class arm site;
+      var base arm site y4 y8 y12;
+      monotone reg;
+      mnar adjust(y12 / shift=&d. adjustobs=(arm='1'));
+    run;
+
+    ods output ParameterEstimates=pe_tip;
+    proc glm data=mi_tip;
+      by _Imputation_;
+      class arm;
+      model y12 = arm base / solution;
+    run;
+    ods output close;
+
+    proc mianalyze data=pe_tip edf=236 noprint;
+      modeleffects arm;
+      ods output ParameterEstimates=est_tip;
+    run;
+
+    data est_tip; set est_tip; delta=&d.; run;
+    proc append base=all_tip data=est_tip force; run;
+    %let i = %eval(&i. + 1);
+  %end;
+%mend;</code></pre>
+
+<p>这段宏只做骨架，实际项目里还要处理：每个 δ 单独设种子（保证可比）、把 <code>_Imputation_</code> 与 δ 的对应关系存下来、以及把失败的重抽样记进日志。别用同一个种子跨 δ 复用——那会让不同 δ 的插补值高度相关，曲线看起来过于平滑。</p>
+
+<h2><span class="n">14</span>案例走查：一个 2 臂 4 访视的完整流程</h2>
+<p class="lede">数据是模拟的，流程和判断是真实的。</p>
+
+<div class="box note">
+  <span class="t">案例设定</span>
+  <p>240 例，1:1 随机，2 个臂；基线、第 4、8、12 周共 4 次评估；主要终点是第 12 周相对基线的变化值（CFB），负值表示改善。真实治疗效应设为 −3.2 分。脱落依赖于<em>已观测</em>的上一访视变化（MAR 成分），另有一个小的 MNAR 成分依赖当次未观测值——这正是敏感性分析要探测的。种子 20261208，m = 50。</p>
+</div>
+
+<h3>第 1 步：先看缺失，不急着插补</h3>
+<p>各访视缺失数：第 4 周 25 例、第 8 周 54 例、第 12 周 81 例；第 12 周两组缺失率分别为 35.0% 与 32.5%。脱落（末次访视之后全缺）共 78 例，间歇缺失 7 例。模式基本是阶梯形，少数洞。</p>
+
+<pre><code>proc mi data=adeff_wide nimpute=0 displaypattern=all;
+  var base y4 y8 y12;
+run;</code></pre>
+
+<p>这一步的输出是一张缺失模式表：每种模式有多少人、各变量的均值。它同时回答两个问题——模式是否单调（决定用哪个语句）、缺失者的基线是否更重（决定 MAR 是否可信）。</p>
+
+<h3>第 2 步：主分析</h3>
+<p>按常规，主分析用 MMRM（MAR，直接似然），不插补：</p>
+
+<pre><code>proc mixed data=adeff_long;
+  class usubjid arm visit site;
+  model chg = base arm visit arm*visit site / ddfm=kr;
+  repeated visit / subject=usubjid type=un;
+  lsmeans arm*visit / diff cl;
+run;</code></pre>
+
+<p>MI 在这里的角色是敏感性分析：换一种实现方式（显式插补 + 合并），看结论是否一致；同时为后面的 delta / tipping point 提供载体。如果两者差很多，先查插补模型，而不是先怀疑 MMRM。</p>
+
+<h3>第 3 步：MAR 下的 MI</h3>
+<pre><code>proc mi data=adeff_wide out=mi_mar seed=20261208 nimpute=50;
+  class arm site;
+  var base arm site y4 y8 y12;
+  monotone reg;
+run;
+
+ods output ParameterEstimates=pe_mar;
+proc glm data=mi_mar;
+  by _Imputation_;
+  class arm;
+  model y12 = arm base / solution;
+run;
+ods output close;
+
+proc mianalyze data=pe_mar edf=236;
+  modeleffects arm;
+run;</code></pre>
+
+<h3>第 4 步：结果</h3>
+<table>
+  <thead><tr><th style="width:190px;">分析</th><th>第 12 周差值（试验 − 对照）</th><th>95% CI</th><th>p</th><th style="width:110px;">n</th></tr></thead>
+  <tbody>
+    <tr><td>真实值（模拟设定）</td><td class="num">-3.20</td><td>—</td><td>—</td><td class="num">240</td></tr>
+    <tr><td>Complete case</td><td class="num">-3.69</td><td class="num">[-4.55, -2.83]</td><td class="num">&lt;0.001</td><td class="num">159</td></tr>
+    <tr><td>MI（MAR，m=50）</td><td class="num">-3.51</td><td class="num">[-4.39, -2.63]</td><td class="num">&lt;0.001</td><td class="num">240</td></tr>
+  </tbody>
+</table>
+
+<p>完整病例给 -3.69，MI 给 -3.51，真值是 -3.20。就这一个数据集而言 CC 离真值更远，但别把它读成“CC 一定高估”：这一对数字还在抽样误差范围内（CC 的标准误 0.436，-3.69 距真值约 1.1 个标准误）。第 16 节把同一个设计重复 400 次，才看得出稳定的结论——在缺失近似 MAR、两臂脱落机制对称的情形下 CC 几乎无偏，而 LOCF 与均值填补是系统性错的。<strong>单次运行读不出偏倚，只能读出噪声</strong>；要判断一个方法偏不偏，得有重复。</p>
+
+<h3>第 5 步：敏感性分析与 tipping point</h3>
+<p>对试验组第 12 周原本缺失的 39 例（每次插补平均）施加 δ，其余不动。δ 从 0 扫到 10：</p>
+
+<table>
+  <thead><tr><th style="width:90px;">δ（分）</th><th>差值</th><th>SE</th><th>p</th><th style="width:184px;">判读</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0.0</td><td class="num">-3.51</td><td class="num">0.445</td><td class="num">&lt;0.001</td><td><span class="pill ok">MAR 基准</span></td></tr>
+    <tr><td class="num">2.0</td><td class="num">-2.86</td><td class="num">0.456</td><td class="num">&lt;0.001</td><td><span class="pill ok">仍显著</span></td></tr>
+    <tr><td class="num">4.0</td><td class="num">-2.22</td><td class="num">0.482</td><td class="num">&lt;0.001</td><td><span class="pill ok">仍显著</span></td></tr>
+    <tr><td class="num">6.0</td><td class="num">-1.57</td><td class="num">0.520</td><td class="num">0.003</td><td><span class="pill ok">仍显著</span></td></tr>
+    <tr><td class="num">8.0</td><td class="num">-0.92</td><td class="num">0.569</td><td class="num">0.106</td><td><span class="pill bad">结论翻转</span></td></tr>
+    <tr><td class="num">10.0</td><td class="num">-0.27</td><td class="num">0.626</td><td class="num">0.662</td><td><span class="pill bad">结论翻转 · 效应趋零</span></td></tr>
+  </tbody>
+</table>
+
+<p>p 在 δ ≈ <b>7.5</b> 处第一次越过 0.05。也就是说，试验组脱落者必须平均比同类完成者差 7.5 分，主结论才翻转。HAMD-17 变化值上，临床上通常把 3 分左右当作可感知差异的锚点（具体阈值应回到适应症与文献），7.5 分意味着脱落者的恶化是治疗效应的两倍以上——临床上不太可能。据此可以写“结论对合理的 MNAR 偏离稳健”，但不能写“数据是 MAR”。</p>
+
+<div class="box takeaway">
+  <span class="t">这个案例真正想说的</span>
+  <p>MI 把点估计从 -3.69 拉回 -3.51，tipping point 给出 7.5 分的临界值——两个数字都不难算。难的是在跑之前决定：插补模型放什么、δ 从哪来、什么叫做“稳健”。这三件事定错了，后面的代码越漂亮越危险。</p>
+</div>
+
+<h2><span class="n">15</span>拆一份真实的 SAP：MI 到底写在哪</h2>
+<p class="lede">项目号与药名已掩蔽，结构与数值原样保留——这是 2026 年一份类风湿关节炎（RA）亚组研究 SAP 的 V2.0 审阅稿。</p>
+
+<p>前十三节讲的是方法，这一节把方法落到文件上：一份正在审的 SAP 里，统计师到底要把哪几句话写清楚，程序员才能照着写代码，审阅者才能判断对错。</p>
+
+<div class="box note">
+  <span class="t">掩蔽说明</span>
+  <p>原文件含申办方项目代号与在研药物名称。本页把项目号写作 <code>Study XXXX-072-201</code>、药物写作 <code>X-072</code>，其余信息——3 臂 1:1:1、约 120 例、DAS28-CRP 与 ACR20 终点、访视结构、SAS 代码原文、随机种子——均按原样保留。原文是 Word 修订稿，这里只取与缺失数据和 MI 相关的部分。</p>
+</div>
+
+<h3>15.1 骨架：一个 3 臂 12 周的 RA 亚组研究</h3>
+<table>
+  <thead><tr><th style="width:120px;">要素</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>设计</td><td>随机、双盲、3 臂 1:1:1，约 120 例（40 / 40 / 40），双盲期至第 12 周，之后进入开放延长期</td></tr>
+    <tr><td>分层因素</td><td>既往是否暴露于生物制剂或靶向合成 DMARD（bDMARD / tsDMARD）</td></tr>
+    <tr><td>主终点</td><td>DAS28-CRP 自基线至第 12 周的变化值</td></tr>
+    <tr><td>次终点</td><td>第 12 周 ACR20 应答率</td></tr>
+    <tr><td>访视变量</td><td>基线 <code>BASE</code>，随访 <code>V2 / V4 / V8 / V12</code>（<code>V12</code> 即第 12 周）</td></tr>
+    <tr><td>伴发事件（ICE）</td><td>背景用药变更（RD medication）ICE、治疗或研究终止及死亡 ICE、其他合并用药 ICE——三类分开定义，处理方式不同</td></tr>
+  </tbody>
+</table>
+
+<h3>15.2 先把 estimand 定死，缺失处理才有答案</h3>
+<p>这份 SAP 在第 5 节把两个估计目标分开写，第 11 节的分析方法一一对应——这是 ICH E9(R1) 之后该有的样子：<b>缺失处理策略是 estimand 的属性，不是分析师的偏好</b>。</p>
+
+<table>
+  <thead><tr><th style="width:126px;">估计目标</th><th style="width:150px;">ICE 策略</th><th>分析方法</th><th style="width:150px;">缺失处理与假设</th></tr></thead>
+  <tbody>
+    <tr><td>主估计目标</td><td>hypothetical<br><span class="small">假设 ICE 从未发生</span></td><td>MMRM（REML）：分层因素、治疗组、分类时点（第 2/4/8/12 周）、治疗×时点交互为固定效应，基线 DAS28-CRP 为协变量；非结构化协方差，Kenward–Roger 分母自由度</td><td>不插补；MMRM 内部按 <b>MAR</b> 处理</td></tr>
+    <tr><td>支持性估计目标</td><td>treatment policy<br><span class="small">不论 ICE 与否都算数</span></td><td>同一个 MMRM，纳入第 12 周前全部观测值</td><td>不插补；<b>MAR</b></td></tr>
+    <tr><td>主估计目标的敏感性</td><td>—</td><td>MMRM，把分层因素换成 IRT 分层（若与 EDC 推导值不一致）</td><td><b>MAR</b>，检验分层因素来源的影响</td></tr>
+    <tr><td>支持性估计目标的敏感性</td><td>—</td><td>MI + MNAR（下一小节），每个插补数据集跑主分析模型，Rubin 合并</td><td><b>MNAR</b>（对照参照）</td></tr>
+  </tbody>
+</table>
+
+<p>这里有个容易被忽略的点：<b>MMRM 本身就是一种缺失处理</b>。它把缺失当作“在给定已观测数据下随机”，用似然把未观测部分积分掉——所以主分析里不出现 <code>PROC MI</code>，不代表“没处理缺失”。也正因如此，敏感性分析的目的不是“再插补一次看看”，而是<b>换一个假设，看结论还站不站得住</b>。</p>
+
+<h3>15.3 敏感性分析：两步法的真实写法</h3>
+<p>SAP 原文（10.8.2）只有五句话，但每一句都对应一个代码动作，而且顺序不能换：</p>
+
+<blockquote>…a sensitivity analysis for the supportive estimand will be conducted using multiple imputation under Missing not at random (MNAR) assumptions: intermittent missing postbaseline values will first be imputed under MAR assumption using Markov Chain Monte Carlo to create a monotone missing data pattern. The remaining monotone missing values will then be imputed under MNAR assumption using a control-based fully conditional specifications (FCS) method. The imputation model will include treatment group, stratification factor, baseline and visits. Each imputed dataset will be analyzed using the primary analysis model, and results will be combined using Rubin's rules.</blockquote>
+
+<pre><code>/* ---- 第一步：MAR 下用 MCMC 把非单调缺失整成单调，出 100 套 ---- */
+proc mi data=datain_wide out=mi_mono nimpute=100 seed=201101;
+    var TRT STRAT BASE V2 V4 V8 V12;
+    mcmc impute=monotone;
+run;
+
+proc sort data=mi_mono;
+    by _imputation_;
+run;
+
+/* ---- 第二步：每套各做 1 次“对照参照”的 FCS 插补，MNAR ---- */
+proc mi data=mi_mono out=mi_fcs nimpute=1 seed=201102;
+    by _imputation_;
+    class TRT STRAT;
+    var BASE STRAT TRT V2 V4 V8 V12;
+    fcs
+        reg( V2  = BASE STRAT TRT )
+        reg( V4  = BASE STRAT TRT V2 )
+        reg( V8  = BASE STRAT TRT V2 V4 )
+        reg( V12 = BASE STRAT TRT V2 V4 V8 );
+    mnar model ( V2 V4 V8 V12 / modelobs=(TRT='PBO') );
+run;</code></pre>
+
+<figure>
+  <svg class="flow" viewBox="0 0 880 268" role="img" aria-label="SAP 中两步法 MI 的执行链">
+    <defs>
+      <marker id="fl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="fl-arhead"/>
+      </marker>
+    </defs>
+    <!-- 1 -->
+    <g class="fl-box">
+      <rect x="0" y="52" width="158" height="104" rx="5"/>
+      <text x="12" y="74" class="fl-num">01</text>
+      <text x="12" y="94" class="fl-t">宽表输入</text>
+      <text x="12" y="112" class="fl-s">datain_wide</text>
+      <text x="12" y="128" class="fl-s">BASE, V2–V12</text>
+      <text x="12" y="144" class="fl-s">TRT, STRAT</text>
+    </g>
+    <line x1="162" y1="104" x2="176" y2="104" class="fl-line" marker-end="url(#fl-ar)"/>
+    <!-- 2 -->
+    <g class="fl-box">
+      <rect x="180" y="52" width="158" height="104" rx="5"/>
+      <text x="192" y="74" class="fl-num">02</text>
+      <text x="192" y="94" class="fl-t">MCMC 造单调</text>
+      <text x="192" y="112" class="fl-s">nimpute=100</text>
+      <text x="192" y="128" class="fl-s">impute=monotone</text>
+      <text x="192" y="144" class="fl-s">seed=201101</text>
+    </g>
+    <line x1="342" y1="104" x2="356" y2="104" class="fl-line" marker-end="url(#fl-ar)"/>
+    <!-- 3 -->
+    <g class="fl-box">
+      <rect x="360" y="52" width="158" height="104" rx="5"/>
+      <text x="372" y="74" class="fl-num">03</text>
+      <text x="372" y="94" class="fl-t">FCS + MNAR</text>
+      <text x="372" y="112" class="fl-s">by _imputation_</text>
+      <text x="372" y="128" class="fl-s">nimpute=1</text>
+      <text x="372" y="144" class="fl-s">modelobs=(TRT='PBO')</text>
+    </g>
+    <line x1="522" y1="104" x2="536" y2="104" class="fl-line" marker-end="url(#fl-ar)"/>
+    <!-- 4 -->
+    <g class="fl-box">
+      <rect x="540" y="52" width="158" height="104" rx="5"/>
+      <text x="552" y="74" class="fl-num">04</text>
+      <text x="552" y="94" class="fl-t">逐套分析</text>
+      <text x="552" y="112" class="fl-s">MMRM（PROC MIXED）</text>
+      <text x="552" y="128" class="fl-s">100 组 Q̂ 与 Û</text>
+      <text x="552" y="144" class="fl-s">同主分析模型</text>
+    </g>
+    <line x1="702" y1="104" x2="716" y2="104" class="fl-line" marker-end="url(#fl-ar)"/>
+    <!-- 5 -->
+    <g class="fl-box fl-end">
+      <rect x="720" y="52" width="158" height="104" rx="5"/>
+      <text x="732" y="74" class="fl-num">05</text>
+      <text x="732" y="94" class="fl-t">Rubin 合并</text>
+      <text x="732" y="112" class="fl-s">PROC MIANALYZE</text>
+      <text x="732" y="128" class="fl-s">Q̄, T, ν, FMI</text>
+      <text x="732" y="144" class="fl-s">敏感性结论</text>
+    </g>
+    <!-- under-braces -->
+    <path d="M0,182 L878,182" class="fl-rule"/>
+    <text x="0" y="204" class="fl-cap">第 1 层抽样：参数不确定性（100 套）</text>
+    <text x="360" y="204" class="fl-cap">第 2 层抽样：每套 1 次补值</text>
+    <text x="0" y="226" class="fl-cap2">两层各抽一次，合起来仍是 100 套——不是 100×100 套，也不重复计算组间方差。</text>
+    <text x="0" y="246" class="fl-cap2">若第二步也写 nimpute=100，会得到嵌套的 10000 套，Rubin 的方差分解前提被破坏。</text>
+  </svg>
+  <figcaption><b>图 8</b>　SAP 里那段 SAS 代码对应的执行链。方框内是语句，方框间是数据流。</figcaption>
+</figure>
+
+<table>
+  <thead><tr><th style="width:186px;">写法</th><th style="width:230px;">它在干什么</th><th>为什么必须这么写</th></tr></thead>
+  <tbody>
+    <tr><td><code>nimpute=100</code><br><code>mcmc impute=monotone</code></td><td>一次产出 100 套“单调”数据</td><td>间歇缺失让每个人缺失的位置不统一，<code>MONOTONE</code> 用不了；<code>impute=monotone</code> 让 MCMC 只补到“每人的缺失都落在末尾”，为第二步铺路</td></tr>
+    <tr><td><code>by _imputation_</code><br><code>nimpute=1</code></td><td>对上一轮的 100 套各插补 <b>1 次</b>，仍是 100 套</td><td>关键技巧：参数抽样的变异已由第一步提供，第二步只负责补值。这是标准做法，PharmaSUG 2019 ST-103 用的也是同一写法</td></tr>
+    <tr><td><code>mnar model (… / modelobs=(TRT='PBO'))</code></td><td>插补模型只用安慰剂组拟合，再套用到所有组</td><td>这就是原文说的 control-based：试验组的缺失值按<b>对照组</b>的条件分布抽。ST-103 对这句有逐字说明——“MODELOBS=(TRT01PN='0') means only the control group is used to derive the imputation model”</td></tr>
+    <tr><td><code>reg( V12 = BASE STRAT TRT V2 V4 V8 )</code></td><td>每个访视对基线、分层、组别与所有既往访视回归</td><td>模型项必须覆盖分析模型的全部变量（congeniality，第 8 节）；顺序与 <code>VAR</code> 的时间顺序一致，越靠后的访视预测项越多</td></tr>
+    <tr><td><code>class TRT STRAT</code></td><td>组别与分层按分类变量处理</td><td>漏了它，<code>TRT</code> 会被当连续变量塞进回归，插补模型的组间结构就错了</td></tr>
+    <tr><td><code>seed=201101</code> / <code>201102</code></td><td>两级随机种子写死</td><td>审阅者要能复跑出同一批插补值；种子不写进 SAP，复核就无从谈起</td></tr>
+  </tbody>
+</table>
+
+<p>还有一层在 SAP 里看不到，却决定 <code>datain_wide</code> 长什么样：ADaM 侧的准备——BDS 结构、<code>AVISIT</code> 到分析时点的映射、<code>ANL01FL</code> 该标不该标。标错一个 <code>ANL01FL</code>，那个人就从“有观测”变成“缺失”，MI 再正确也补不回来。这一段 PharmaSUG 2019 的 ST-160 讲得最细 <em class="ev">[lit 26]</em>。</p>
+
+<h3>15.4 逐选项字典：每个开关改的是什么</h3>
+<p class="lede">读别人写的 <code>PROC MI</code>，八成的疑问都落在这几十个开关上。下表把常用选项、取值、默认与“改了什么”对齐——默认值逐条按 SAS/STAT 15.1 官方文档核对 <em class="ev">[lit 17]</em>，不是凭印象。</p>
+
+<p>先分清层次：<b>语句</b>决定用哪套方法，<b>选项</b>决定这套方法怎么跑。<code>MCMC</code>、<code>FCS</code>、<code>MONOTONE</code> 三者互斥，一个都不写时默认走 MCMC（带它自己的一套默认）。</p>
+
+<p class="tbl-h">表 A　<code>PROC MI</code> 语句级选项</p>
+<table>
+  <thead><tr><th style="width:145px;">选项</th><th style="width:150px;">取值</th><th style="width:120px;">默认</th><th>改的是什么 · 什么时候必须显式写</th></tr></thead>
+  <tbody>
+    <tr><td><code>NIMPUTE=</code></td><td>正整数</td><td><b>25</b><br><span class="small">14.1 起；更早版本为 5</span></td><td>生成多少套。m 要与 FMI 匹配（第 9 节）；写 SAP 或投稿代码时一律显式写</td></tr>
+    <tr><td><code>SEED=</code></td><td>正整数</td><td>取自机器时钟</td><td>随机数流的起点。<b>必写</b>：不写就无法复跑出同一批插补值，审阅也无从核对</td></tr>
+    <tr><td><code>OUT=</code></td><td>数据集名</td><td>无输出</td><td>插补后的数据集，含 <code>_Imputation_</code> 与 <code>_Imputed_</code> 两个标记变量。<b>必写</b></td></tr>
+    <tr><td><code>ROUND=</code></td><td>数值列表</td><td>缺失（不取整）</td><td>插补值按单位取整。整数型量表（关节计数、0–10 NRS）要写，否则出现 3.41 个压痛关节</td></tr>
+    <tr><td><code>MINIMUM=</code><br><code>MAXIMUM=</code></td><td>数值列表</td><td>缺失（无限制）</td><td>超出临床合理范围就重抽。有硬边界的量表（DAS28 ≥ 0、VAS 0–100）建议写</td></tr>
+    <tr><td><code>SINGULAR=</code></td><td>正数</td><td><b>1E–8</b></td><td>协方差矩阵的奇异判据。基线与变化值同时进模型时容易触发 singular，报错先查共线性，别急着调这个值</td></tr>
+    <tr><td><code>DISPLAYPATTERN=</code></td><td><code>ALL</code> / <code>NOMEANS</code> / <code>NONE</code></td><td><code>ALL</code></td><td>是否打印缺失模式表。定 <code>MONOTONE</code> 还是 <code>FCS</code> 之前，先看这张表</td></tr>
+    <tr><td><code>ALPHA=</code></td><td>0–1</td><td>0.05</td><td>单变量均值 CI 的水平。基本不用改</td></tr>
+  </tbody>
+</table>
+
+<p class="tbl-h">表 B　<code>MCMC</code> 语句：决定“链怎么跑”</p>
+<table>
+  <thead><tr><th style="width:145px;">选项</th><th style="width:150px;">取值</th><th style="width:120px;">默认</th><th>改的是什么 · 什么时候必须显式写</th></tr></thead>
+  <tbody>
+    <tr><td><code>IMPUTE=</code></td><td><code>FULL</code> / <code>MONOTONE</code></td><td><code>FULL</code></td><td>全量插补，还是只补到“每人的缺失都落在末尾”。两步法的第一步必须写 <code>MONOTONE</code></td></tr>
+    <tr><td><code>NBITER=</code></td><td>正整数</td><td><b>200</b></td><td>每链的 burn-in 迭代数。轨迹图还在漂就加大；不收敛的 burn-in 不能拿来插补</td></tr>
+    <tr><td><code>NITER=</code></td><td>正整数</td><td><b>100</b></td><td>两次插补之间隔多少次迭代。<b>它不能让套数变多</b>——套数只由 <code>NIMPUTE</code> 决定</td></tr>
+    <tr><td><code>CHAIN=</code></td><td><code>SINGLE</code> / <code>MULTIPLE</code></td><td><code>SINGLE</code></td><td>所有套共用一条链，还是每套独立一条。多链更保守，但复现与收敛判断都更麻烦</td></tr>
+    <tr><td><code>INITIAL=</code></td><td><code>EM</code> / <code>INPUT=</code></td><td><code>EM</code></td><td>初值来自 EM 的后验众数。<code>INPUT=</code> 用于接续上次结果或指定初值，一般不动</td></tr>
+    <tr><td><code>PRIOR=</code></td><td><code>JEFFREYS</code> / 数据集行</td><td><code>JEFFREYS</code></td><td>协方差矩阵的先验。改先验等于换假设，改了就写进 SAP</td></tr>
+    <tr><td><code>OUTEST=</code><br><code>OUTITER=</code></td><td>数据集</td><td>无</td><td>输出参数估计 / 每条链每次迭代的参数。画收敛图、做诊断时才需要</td></tr>
+  </tbody>
+</table>
+
+<p class="tbl-h">表 C　<code>FCS</code> / <code>MONOTONE</code> 的方法：连续还是分类，默认值不一样</p>
+<table>
+  <thead><tr><th style="width:150px;">写法</th><th style="width:110px;">适用变量</th><th style="width:150px;">是否是默认</th><th>改的是什么 · 什么时候该换</th></tr></thead>
+  <tbody>
+    <tr><td><code>REG</code>（回归）</td><td>连续</td><td><b>连续变量的默认</b></td><td>线性回归抽参数、再抽值。分布接近正态、无硬边界时最省事</td></tr>
+    <tr><td><code>REGPMM</code><br>（预测均值匹配）</td><td>连续</td><td>否（<code>K=5</code>）</td><td>从最接近的 K 个观测里挑一个<b>真实值</b>。偏态、有界、量表面板评分首选——它保证插补值落在观测过的范围里</td></tr>
+    <tr><td><code>LOGISTIC</code></td><td>二分类 / 有序</td><td><b>不是默认</b></td><td>逐步 logit。需要 OR 解释、或类别明显不平衡时才显式写</td></tr>
+    <tr><td><code>DISCRIM</code><br>（判别函数）</td><td>分类</td><td><b>分类变量的默认</b></td><td>基于判别得分抽样。最常见的误解就在这：以为不写就是 logistic，其实是判别函数</td></tr>
+    <tr><td><code>NBITER=</code>（<code>FCS</code>）</td><td>—</td><td><b>20</b></td><td>FCS 的 burn-in 轮数。变量多、相关强（基线＋多个访视）时可加大到 50 并说明</td></tr>
+  </tbody>
+</table>
+
+<p>写法上还有一处容易漏：方法要<b>逐个变量</b>写在括号里，例如 <code>fcs reg( V12 = BASE TRT V2 V4 V8 )</code>。括号左边是“要补谁”，右边是“用谁预测”——顺序照 <code>VAR</code> 的时间顺序写，越靠后的访视预测项越多。</p>
+
+<p class="tbl-h">表 D　<code>MNAR</code> 语句：两步法第二步的全部旋钮</p>
+<p><code>MNAR</code> 只能与 <code>FCS</code> 或 <code>MONOTONE</code> 同用，单独写直接报错。它只有两个主选项：<code>MODEL</code> 决定“用谁的模型插”，<code>ADJUST</code> 决定“插完再位移多少”。</p>
+
+<table>
+  <thead><tr><th style="width:190px;">选项</th><th style="width:170px;">取值</th><th style="width:110px;">默认</th><th>改的是什么 · 踩过的坑</th></tr></thead>
+  <tbody>
+    <tr><td><code>MODEL( … /<br>MODELOBS= )</code></td><td><code>CCMV(K=)</code>、<code>NCMV(K=)</code>、<code>(变量=水平列表)</code></td><td><code>K=1</code>，即 <code>CCMV</code></td><td>用哪批观测拟合插补模型。<b>配 <code>FCS</code> 时只有 <code>(变量=水平列表)</code> 这一种写法可用</b>；<code>CCMV</code>/<code>NCMV</code> 只配 <code>MONOTONE</code></td></tr>
+    <tr><td><code>(TRT='PBO')</code></td><td>分类变量的水平</td><td>—</td><td>control-based 的写法：只用安慰剂组拟合，再套到所有组。变量必须在 <code>CLASS</code> 里，且 <code>MODELOBS</code> 指定的变量要完整</td></tr>
+    <tr><td><code>ADJUST( 变量 / )</code></td><td><code>ADJUSTOBS=(变量=水平)</code></td><td>全部插补值</td><td>只调整指定人群。想“只对试验组脱落者加 δ”就靠它，别再手动改数据</td></tr>
+    <tr><td><code>SHIFT=</code>｜<code>DELTA=</code></td><td>数值</td><td><b>0</b></td><td>加性位移。δ 位移与 tipping point 的核心旋钮（第 11–13 节）</td></tr>
+    <tr><td><code>SCALE=</code></td><td>正数</td><td><b>1</b></td><td>乘性缩放。滴度、浓度这类“按比例变”的终点比加性位移更贴临床</td></tr>
+    <tr><td><code>SIGMA=</code></td><td>≥ 0</td><td><b>0</b></td><td>每次插补再从 N(δ, σ²) 抽一个位移，把“δ 本身也不确定”带进方差</td></tr>
+    <tr><td><code>PARMS(...)=</code></td><td>数据集</td><td>无</td><td>从数据集读每次插补的 δ / c。网格扫描 tipping point 时省去反复改代码</td></tr>
+  </tbody>
+</table>
+
+<p class="tbl-h">表 E　<code>PROC MIANALYZE</code>：合并这一步的开关</p>
+<table>
+  <thead><tr><th style="width:170px;">选项</th><th style="width:150px;">取值</th><th style="width:130px;">默认</th><th>改的是什么 · 判断依据</th></tr></thead>
+  <tbody>
+    <tr><td><code>DATA=</code><br><code>PARMS=</code><br><code>COVB=</code></td><td>数据集</td><td>最近创建的数据集</td><td>从哪读 m 套的估计与方差。分析过程用 <code>parms=est</code> 输出时最常见</td></tr>
+    <tr><td><code>EDF=</code></td><td>正整数</td><td><b>1</b>（不做校正）</td><td>完整数据的自由度。<b>这是最容易读错的一个</b>：默认值下参考分布取正态、不做小样本校正；要贴近 MMRM 的 Kenward–Roger 口径，得显式给残差自由度</td></tr>
+    <tr><td><code>ALPHA=</code></td><td>0–1</td><td>0.05</td><td>CI 水平</td></tr>
+    <tr><td><code>MULT</code></td><td>开关</td><td>关</td><td>多参数联合 Wald 检验。同时看多个终点或几个时点时用</td></tr>
+    <tr><td><code>MODELEFFECTS</code><br><code>CLASS</code> / <code>TEST</code></td><td>—</td><td>—</td><td>手工指定效应、分类变量与线性假设。R 的 <code>pool()</code> 没有等价物，这也是两边结果对不上的一处来源（第 17 节）</td></tr>
+  </tbody>
+</table>
+
+<div class="box takeaway">
+  <span class="t">读别人的代码，先看这六处</span>
+  <p><b>①</b> 有没有写 <code>SEED</code> 与 <code>NIMPUTE</code>（能不能复跑）；<b>②</b> 三个方法语句用了哪个（互斥，且默认是 MCMC）；<b>③</b> <code>CLASS</code> 里有没有本该分类的变量；<b>④</b> 插补模型的右侧有没有<b>结局</b>；<b>⑤</b> <code>MNAR</code> 的 <code>MODELOBS</code> 指向谁（决定这是哪一种 MNAR 假设）；<b>⑥</b> <code>MIANALYZE</code> 有没有写 <code>EDF</code>。这六处能覆盖绝大多数“结果对不上”的排查。</p>
+</div>
+
+<p>这套写法不是孤例。PharmaSUG 2023 的 SA-188 用同一套骨架演示 control-based pattern imputation：先 <code>MCMC</code> 把间歇缺失补成单调，再逐访视插补并只用对照组拟合，最后 <code>PROC MIXED</code> + <code>MIANALYZE</code> 合并 <em class="ev">[lit 24]</em>；<code>MODELOBS=</code> 的语义则与 ST-103 一致 <em class="ev">[lit 8]</em>。</p>
+
+<h3>15.5 次终点：另一套逻辑，别混用</h3>
+<p>同一个 SAP 里，二分类终点的缺失处理完全不走 MI 主干——这是审阅时最该先分清的地方：</p>
+
+<table>
+  <thead><tr><th style="width:110px;">环节</th><th>做法</th><th style="width:210px;">隐含假设</th></tr></thead>
+  <tbody>
+    <tr><td>主分析</td><td>ACR20 应答率按分层 CMH 检验；缺失（无论 ICE 还是其他原因）一律按<b>无应答</b>填补（NRI）；组间差用 Mantel-Haenszel 加权 Newcombe 法给 95% CI</td><td>最坏情况：所有缺失者都失败</td></tr>
+    <tr><td>敏感性</td><td>若非 ICE 原因导致的缺失 &gt; 10%，改用 MAR 下的 <code>FCS LOGISTIC</code> 插补 100 次（<code>seed=201200</code>），每套算 CMH 加权应答率差与 Wald 方差，再 Rubin 合并</td><td>MAR（非 ICE 缺失）＋ 最坏情况（ICE）</td></tr>
+    <tr><td>随机化错误</td><td>若随机化错误 &gt; 5%，用 IRT 分层因素替代 EDC 推导的分层因素重做分层 CMH</td><td>分层来源不影响结论</td></tr>
+  </tbody>
+</table>
+
+<pre><code>proc mi data=datain seed=201200 nimpute=100 out=acr20_mi;
+    class trt strat acr20_wk12;
+    fcs logistic (acr20_wk12 = trt strat base_das28_crp);
+    var trt strat base_das28_crp acr20_wk12;
+run;</code></pre>
+
+<p>注意这里的合并是<b>手工</b>的：<code>PROC MIANALYZE</code> 不认 CMH 的分层加权差，要用 DATA step 按 Rubin 规则自己算 <span class="eq">Q̄ = ΣQ̂/m</span>、<span class="eq">T = Ū + (1+1/m)B</span>。次终点的 MI 比主终点更容易出错，99% 的错都出在这一步。</p>
+
+<div class="box takeaway">
+  <span class="t">这份 SAP 做对了什么</span>
+  <p><b>①</b> estimand 与缺失处理一一对应，hypothetical 走 MMRM、treatment policy 走全观测，敏感性单独一条；<b>②</b> 两步法写清了“先 MCMC 整形、再 FCS + MNAR”，不是一句万能的“用 MI 处理缺失”；<b>③</b> 插补模型的变量被写进 SAP，审阅者能直接核对 congeniality；<b>④</b> 三个随机种子全部固定；<b>⑤</b> “非 ICE 缺失 &gt; 10% 才触发敏感性”是<b>预先声明</b>的触发条件，不是事后挑的。</p>
+</div>
+
+<div class="box finding">
+  <span class="t">换我审，还会追问这几处</span>
+  <p><b>① 没有 δ 网格。</b> control-based 是单一的点假设（试验组脱落者与对照组同分布），没有“偏离多少才翻转”的刻度。要回答“稳健吗”，得补一条 tipping point 扫描（第 13 节）。</p>
+  <p><b>② “用对照组模型插补” ≠ 严格的 copy reference。</b> 后者要求试验组缺失值的整条轨迹都取自参照组、且常带 δ 偏移；这里只是把对照组的条件模型套上去。假设措辞应当写清，而不是只留一行代码让读者自己推。</p>
+  <p><b>③ <code>nimpute=1 by _imputation_</code> 依赖 <code>_Imputation_</code> 编号连续。</b> 若第一步产出的套数少于 100，第二步不会报错，Rubin 的 m 就悄悄变小了。加一句 <code>proc freq</code> 或 <code>proc sql</code> 数套数，是低成本的自检。</p>
+  <p><b>④ 次终点的合并要单独验证。</b> 手工 Rubin 没有 <code>MIANALYZE</code> 的护栏，建议用一套已知答案的小数据回归测试（例如 m=2 时手算 Q̄ 与 T 对上）。</p>
+  <p><b>⑤ 主分析（MAR/MMRM）与敏感性（MNAR/MI）之间缺一条“中间档”。</b> 加一个“MAR 下的 MI”作为一致性检查：它应当与 MMRM 的主结论同向、量级接近；差太多说明插补模型与 MMRM 不相容。</p>
+</div>
+
+<h2><span class="n">16</span>五种填补方法，同一个数据集：覆盖率是怎么崩的</h2>
+<p class="lede">第 1 节写过“单一插补的区间覆盖率达不到名义水平”。这一节把那句话变成可核对的数字。</p>
+
+<p>设定沿用第 14 节的模拟（240 例、两臂、4 访视、脱落依赖上一次观测值并带少量 MNAR 成分），重复 <b>400</b> 次。每次重复都重新生成一个试验，用五种做法各估一次第 12 周的治疗差值，再看估计与 95% CI 是否覆盖真值 −3.20。第 12 周缺失率平均 <b>35.1%</b>，与本页案例（35.0% / 32.5%）同一水平，MI 取 m = 50。</p>
+
+<svg class="chart" viewBox="0 0 880 316" role="img" aria-label="五种填补方法的 95% 置信区间覆盖率与偏倚">
+<text x="150.0" y="26" class="ch-head">95% CI 覆盖率（名义 95%）</text>
+<text x="640.0" y="26" class="ch-head">偏倚（分，0 = 真值）</text>
+<line x1="150.0" y1="40" x2="150.0" y2="250" class="ch-grid"/>
+<text x="150.0" y="268" class="ch-tick" text-anchor="middle">0%</text>
+<line x1="252.5" y1="40" x2="252.5" y2="250" class="ch-grid"/>
+<text x="252.5" y="268" class="ch-tick" text-anchor="middle">25%</text>
+<line x1="355.0" y1="40" x2="355.0" y2="250" class="ch-grid"/>
+<text x="355.0" y="268" class="ch-tick" text-anchor="middle">50%</text>
+<line x1="457.5" y1="40" x2="457.5" y2="250" class="ch-grid"/>
+<text x="457.5" y="268" class="ch-tick" text-anchor="middle">75%</text>
+<line x1="560.0" y1="40" x2="560.0" y2="250" class="ch-grid"/>
+<text x="560.0" y="268" class="ch-tick" text-anchor="middle">100%</text>
+<line x1="539.5" y1="40" x2="539.5" y2="250" class="ch-ref"/>
+<line x1="150.0" y1="250" x2="560.0" y2="250" class="ch-axis"/>
+<text x="539.5" y="290" class="ch-tick" text-anchor="middle">虚线 = 名义 95%</text>
+<line x1="640.0" y1="40" x2="640.0" y2="250" class="ch-grid"/>
+<text x="138" y="60" class="ch-lbl" text-anchor="end">完整病例 CC</text>
+<line x1="150.0" y1="56" x2="538.5" y2="56" class="ch-stem"/>
+<circle cx="538.5" cy="56" r="5.5" class="dot-good"/>
+<text x="527.5" y="60" class="ch-val" text-anchor="end">94.8%</text>
+<rect x="640.0" y="49" width="6.3" height="14" class="bar-ok"/>
+<text x="654.3" y="60" class="ch-val" text-anchor="start">+0.04</text>
+<text x="138" y="100" class="ch-lbl" text-anchor="end">LOCF</text>
+<line x1="150.0" y1="96" x2="275.1" y2="96" class="ch-stem"/>
+<circle cx="275.1" cy="96" r="5.5" class="dot-bad"/>
+<text x="286.1" y="100" class="ch-val">30.5%</text>
+<rect x="640.0" y="89" width="140.1" height="14" class="bar-bad"/>
+<text x="788.1" y="100" class="ch-val" text-anchor="start">+0.87</text>
+<text x="138" y="140" class="ch-lbl" text-anchor="end">均值填补</text>
+<line x1="150.0" y1="136" x2="168.4" y2="136" class="ch-stem"/>
+<circle cx="168.4" cy="136" r="5.5" class="dot-bad"/>
+<text x="179.4" y="140" class="ch-val">4.5%</text>
+<rect x="640.0" y="129" width="186.6" height="14" class="bar-bad"/>
+<text x="834.6" y="140" class="ch-val" text-anchor="start">+1.16</text>
+<text x="138" y="180" class="ch-lbl" text-anchor="end">单次随机回归</text>
+<line x1="150.0" y1="176" x2="497.5" y2="176" class="ch-stem"/>
+<circle cx="497.5" cy="176" r="5.5" class="dot-cav"/>
+<text x="486.5" y="180" class="ch-val" text-anchor="end">84.8%</text>
+<rect x="640.0" y="169" width="7.6" height="14" class="bar-ok"/>
+<text x="655.6" y="180" class="ch-val" text-anchor="start">+0.05</text>
+<text x="138" y="220" class="ch-lbl" text-anchor="end">MI（m = 50）</text>
+<line x1="150.0" y1="216" x2="537.5" y2="216" class="ch-stem"/>
+<circle cx="537.5" cy="216" r="5.5" class="dot-good"/>
+<text x="526.5" y="220" class="ch-val" text-anchor="end">94.5%</text>
+<rect x="640.0" y="209" width="8.0" height="14" class="bar-ok"/>
+<text x="656.0" y="220" class="ch-val" text-anchor="start">+0.05</text>
+</svg>
+
+<table>
+  <thead><tr><th style="width:150px;">方法</th><th>95% CI 覆盖率</th><th>偏倚（分）</th><th>SE / 经验 SD</th><th>CI 宽度</th><th style="width:238px;">能不能用</th></tr></thead>
+  <tbody>
+    <tr><td>完整病例 CC</td><td class="num">94.8%</td><td class="num">+0.04</td><td class="num">1.01</td><td class="num">1.71</td><td><span class="pill ok">可用</span> 机制近似 MAR 且组间对称时</td></tr>
+    <tr><td>LOCF</td><td class="num">30.5%</td><td class="num">+0.87</td><td class="num">1.00</td><td class="num">1.36</td><td><span class="pill bad">不可用于推断</span> 偏倚主导</td></tr>
+    <tr><td>均值填补</td><td class="num">4.5%</td><td class="num">+1.16</td><td class="num">1.00</td><td class="num">1.18</td><td><span class="pill bad">不可用于推断</span> 偏倚主导</td></tr>
+    <tr><td>单次随机回归</td><td class="num">84.8%</td><td class="num">+0.05</td><td class="num">0.74</td><td class="num">1.38</td><td><span class="pill cav">点估计可以，区间不行</span> </td></tr>
+    <tr><td>MI（m = 50）</td><td class="num">94.5%</td><td class="num">+0.05</td><td class="num">1.01</td><td class="num">1.71</td><td><span class="pill ok">推荐</span> 区间覆盖名义水平</td></tr>
+  </tbody>
+</table>
+
+<p>三件事值得单独说：</p>
+<ol>
+  <li><b>均值填补与 LOCF 的区间几乎从不覆盖真值</b>（4.5% / 30.5%）。它们的偏倚（+1.16 / +0.87 分）比自己标准误大好几倍。偏倚不是“保守”或“激进”的风格问题，是<b>错</b>——而且错得系统，重复多少次都不会自己修正。</li>
+  <li><b>单次随机回归插补的偏倚很小</b>（+0.047），覆盖率却只有 84.8%。看 SE 那一列：它报告的标准误只有经验标准差的 0.74 倍——把插补值当成观测值，等于假装自己知道那个没测到的数。这就是 Rubin 那条论证在数字上的样子，也是第 1 节“方差才是问题”的确切含义。</li>
+  <li><b>MI 的 CI 反而更宽</b>（1.71 vs 单次 1.38）。这不是效率损失，是把“插补本身的不确定性”还给区间。宽度是买来的，买的是覆盖率。</li>
+</ol>
+
+<div class="box finding">
+  <span class="t">一个必须诚实交代的结果</span>
+  <p>在这个场景里，<b>完整病例（CC）几乎无偏</b>（+0.039），覆盖率 94.8%，CI 宽度 1.71 与 MI 的 1.71 相当。原因有两层：缺失近似 MAR，且两臂的脱落机制大体对称，偏倚在组间相互抵消。</p>
+  <p>所以第 14 节那个单一数据集里 CC 给出 −3.69（真值 −3.20），那是<b>抽样波动</b>（SE ≈ 0.43，距离约 1.1 个标准误），不是系统性偏倚。CC 真正的问题是<b>机制一变就偏</b>：第 3 节的 MNAR 演示里，同样校正基线，CC 是 −3.86、校正后 −3.83，MI 也救不回来。换句话说，CC 的代价不是“一定偏”，而是“偏了你看不出来”。</p>
+</div>
+
+<h3>缺失越多，单次插补跌得越快</h3>
+<p>把脱落风险整体调高，得到三档第 12 周缺失率（23.1% / 35.1% / 49.7%），每档跑 250 次，m = 20：</p>
+
+<svg class="chart" viewBox="0 0 880 320" role="img" aria-label="覆盖率随第 12 周缺失率的变化">
+<line x1="84.0" y1="246.0" x2="700.0" y2="246.0" class="ch-grid"/>
+<text x="74.0" y="250.0" class="ch-tick" text-anchor="end">70%</text>
+<line x1="84.0" y1="212.3" x2="700.0" y2="212.3" class="ch-grid"/>
+<text x="74.0" y="216.3" class="ch-tick" text-anchor="end">75%</text>
+<line x1="84.0" y1="178.7" x2="700.0" y2="178.7" class="ch-grid"/>
+<text x="74.0" y="182.7" class="ch-tick" text-anchor="end">80%</text>
+<line x1="84.0" y1="145.0" x2="700.0" y2="145.0" class="ch-grid"/>
+<text x="74.0" y="149.0" class="ch-tick" text-anchor="end">85%</text>
+<line x1="84.0" y1="111.3" x2="700.0" y2="111.3" class="ch-grid"/>
+<text x="74.0" y="115.3" class="ch-tick" text-anchor="end">90%</text>
+<line x1="84.0" y1="77.7" x2="700.0" y2="77.7" class="ch-grid"/>
+<text x="74.0" y="81.7" class="ch-tick" text-anchor="end">95%</text>
+<line x1="84.0" y1="44.0" x2="700.0" y2="44.0" class="ch-grid"/>
+<text x="74.0" y="48.0" class="ch-tick" text-anchor="end">100%</text>
+<text x="208.7" y="268.0" class="ch-tick" text-anchor="middle">23.1%</text>
+<text x="393.5" y="268.0" class="ch-tick" text-anchor="middle">35.1%</text>
+<text x="618.4" y="268.0" class="ch-tick" text-anchor="middle">49.7%</text>
+<text x="392.0" y="290.0" class="ch-head" text-anchor="middle">第 12 周缺失率</text>
+<line x1="84.0" y1="246.0" x2="700.0" y2="246.0" class="ch-axis"/>
+<polyline points="208.7,84.4 393.5,79.0 618.4,81.7" class="ln-cc"/>
+<circle cx="208.7" cy="84.4" r="4.5" class="dot-good"/>
+<circle cx="393.5" cy="79.0" r="4.5" class="dot-good"/>
+<circle cx="618.4" cy="81.7" r="4.5" class="dot-good"/>
+<text x="628.4" y="85.7" class="ch-val">94.4%</text>
+<polyline points="208.7,127.5 393.5,157.1 618.4,211.0" class="ln-bad"/>
+<circle cx="208.7" cy="127.5" r="4.5" class="dot-bad"/>
+<circle cx="393.5" cy="157.1" r="4.5" class="dot-bad"/>
+<circle cx="618.4" cy="211.0" r="4.5" class="dot-bad"/>
+<text x="628.4" y="215.0" class="ch-val">75.2%</text>
+<polyline points="208.7,87.1 393.5,79.0 618.4,62.9" class="ln-good"/>
+<circle cx="208.7" cy="87.1" r="4.5" class="dot-good"/>
+<circle cx="393.5" cy="79.0" r="4.5" class="dot-good"/>
+<circle cx="618.4" cy="62.9" r="4.5" class="dot-good"/>
+<text x="628.4" y="66.9" class="ch-val">97.2%</text>
+<rect x="714" y="56" width="156" height="96" rx="5" class="ch-legend"/>
+<line x1="724" y1="76" x2="744" y2="76" class="ln-cc"/>
+<circle cx="734" cy="76" r="3.6" class="dot-good"/>
+<text x="752" y="80" class="ch-lbl">完整病例</text>
+<line x1="724" y1="102" x2="744" y2="102" class="ln-bad"/>
+<circle cx="734" cy="102" r="3.6" class="dot-bad"/>
+<text x="752" y="106" class="ch-lbl">单次随机回归</text>
+<line x1="724" y1="128" x2="744" y2="128" class="ln-good"/>
+<circle cx="734" cy="128" r="3.6" class="dot-good"/>
+<text x="752" y="132" class="ch-lbl">MI（m = 20）</text>
+</svg>
+
+<p>单次插补的覆盖率从 87.6% 掉到 75.2%，而且是在<b>偏倚几乎不变</b>的情况下掉的——掉的纯粹是方差那部分。MI 在同一区间内保持在 93.6% 以上（到 50% 缺失时甚至略高于名义水平，偏保守，来自组间方差在 m = 20 下的估计噪声）。</p>
+
+<p>这也是“m = 5 够不够”“要不要 m = 50”这类争论的实际意义：<b>m 决定的是组间方差估得准不准，组间方差决定覆盖率</b>。m 太小，B 项估得抖，覆盖率就跟着抖——不是“结果不稳定”，是方差分解没做完。</p>
+
+<div class="box takeaway">
+  <span class="t">对写 SAP 的三个含义</span>
+  <p><b>① 别用单次插补做推断。</b> 它看起来最省事、点估计也不差，但它的区间是假的——这一步没有中间地带。</p>
+  <p><b>② 报结果时把 SE 的来源写清楚。</b> 同一份数据的 CC、单次插补、MI 可以给出几乎相同的点估计和相差 20% 的 CI 宽度，读者只看点估计会以为结论一样硬。</p>
+  <p><b>③ 覆盖率是可以预先验的。</b> 拿你的设计参数（样本量、缺失率、效应量）跑一遍这类模拟，比在 CSR 讨论会上争论“MI 会不会太保守”有用得多——这也是 estimand 敏感性分析该有的论证方式。</p>
+</div>
+
+<h3>那么该用哪个</h3>
+<p>方法选择有明确的决策顺序：先看终点类型和缺失模式（决定用哪个引擎），再看机制假设是否站得住（决定要不要敏感性分析），最后才谈 m 和 δ。反过来做——先挑工具再找理由——是这类分析翻车的典型路径。</p>
+
+<figure>
+  <svg class="flow" viewBox="0 0 880 356" role="img" aria-label="插补方法的决策顺序">
+    <defs>
+      <marker id="fl-ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" class="fl-arhead"/>
+      </marker>
+    </defs>
+    <!-- 主链路 -->
+    <g class="fl-box fl-step">
+      <rect x="0" y="18" width="196" height="62" rx="5"/>
+      <text x="14" y="42" class="fl-t">① 先定 estimand</text>
+      <text x="14" y="62" class="fl-s">ICE 之后的数据算不算数？</text>
+    </g>
+    <line x1="200" y1="49" x2="214" y2="49" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <g class="fl-box fl-step">
+      <rect x="218" y="18" width="196" height="62" rx="5"/>
+      <text x="232" y="42" class="fl-t">② 再看终点与模式</text>
+      <text x="232" y="62" class="fl-s">连续/二分类；单调/非单调</text>
+    </g>
+    <line x1="418" y1="49" x2="432" y2="49" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <g class="fl-box fl-step">
+      <rect x="436" y="18" width="196" height="62" rx="5"/>
+      <text x="450" y="42" class="fl-t">③ 选引擎</text>
+      <text x="450" y="62" class="fl-s">MCMC / MONOTONE / FCS</text>
+    </g>
+    <line x1="636" y1="49" x2="650" y2="49" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <g class="fl-box fl-end">
+      <rect x="654" y="18" width="224" height="62" rx="5"/>
+      <text x="668" y="42" class="fl-t">④ 定假设与敏感性</text>
+      <text x="668" y="62" class="fl-s">MAR 主分析 + MNAR 敏感性</text>
+    </g>
+
+    <!-- 第 2 层：四种引擎，由上排的两步决策组合决定 -->
+    <path d="M98,124 L766,124" class="fl-line"/>
+    <text x="440" y="116" class="fl-cap" text-anchor="middle">上排两步决策组合后，落到下面四种引擎</text>
+    <path d="M98,124 L98,160" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <path d="M316,124 L316,160" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <path d="M534,124 L534,160" class="fl-line" marker-end="url(#fl-ar2)"/>
+    <path d="M766,124 L766,160" class="fl-line" marker-end="url(#fl-ar2)"/>
+
+    <g class="fl-box fl-alt">
+      <rect x="0" y="168" width="196" height="86" rx="5"/>
+      <text x="14" y="190" class="fl-t">连续 + 非单调</text>
+      <text x="14" y="210" class="fl-s">MCMC 造单调，再 MONOTONE</text>
+      <text x="14" y="228" class="fl-s">或直接 FCS 逐变量循环</text>
+      <text x="14" y="246" class="fl-s">SAS：PROC MI / MCMC・FCS</text>
+    </g>
+    <g class="fl-box fl-alt">
+      <rect x="218" y="168" width="196" height="86" rx="5"/>
+      <text x="232" y="190" class="fl-t">连续 + 单调</text>
+      <text x="232" y="210" class="fl-s">MONOTONE 顺序回归最快</text>
+      <text x="232" y="228" class="fl-s">无迭代、无收敛问题</text>
+      <text x="232" y="246" class="fl-s">SAS：MONOTONE REG</text>
+    </g>
+    <g class="fl-box fl-alt">
+      <rect x="436" y="168" width="196" height="86" rx="5"/>
+      <text x="450" y="190" class="fl-t">二分类 / 计数</text>
+      <text x="450" y="210" class="fl-s">FCS LOGISTIC / FCS DISCRIM</text>
+      <text x="450" y="228" class="fl-s">或按 estimand 直接 NRI</text>
+      <text x="450" y="246" class="fl-s">（最坏情况，不需插补）</text>
+    </g>
+    <g class="fl-box fl-alt">
+      <rect x="654" y="168" width="224" height="86" rx="5"/>
+      <text x="668" y="190" class="fl-t">机制站不住时</text>
+      <text x="668" y="210" class="fl-s">δ 位移 / reference-based</text>
+      <text x="668" y="228" class="fl-s">tipping point 扫 δ 网格</text>
+      <text x="668" y="246" class="fl-s">R：mice 的 post= 或手改</text>
+    </g>
+
+    <text x="0" y="290" class="fl-cap2">顺序不能倒：先选引擎再补假设，等于让工具决定假设；先定 estimand，才知道哪种缺失处理是“对”的。</text>
+    <text x="0" y="318" class="fl-cap2">三类 ICE 要分开处理——背景用药变更 ICE、终止/死亡 ICE、其他合并用药 ICE，在 SAP 里对应不同的策略，不能一个 NRI 覆盖全部。</text>
+  </svg>
+  <figcaption><b>图 9</b>　插补方法的决策顺序。上排是决策链，下排是第 ② ③ 步落到的具体引擎。</figcaption>
+</figure>
+
+<h2><span class="n">17</span>R 那一侧：同一件事的另一种写法</h2>
+<p class="lede">SAS 是交付语言，R 常是探索和作图的工具。两者做的是同一套 Rubin 逻辑，但有三个差异会真的改变结论。</p>
+
+<p>这一节的用途不是教你写 R，而是让你在拿到一份别人用 R 做的敏感性分析、或者要在 R 里复核 SAS 结果时，知道该对哪几行。<b>下面的 R 代码按 CRAN 手册的接口写成，未在本机执行</b>（本机只有 R 4.3.3 基础包，未装 <code>mice</code> 等包），请按你的环境版本核对参数。</p>
+
+<h3>17.1 任务对照</h3>
+<table>
+  <thead><tr><th style="width:150px;">任务</th><th style="width:220px;">SAS</th><th>R</th></tr></thead>
+  <tbody>
+    <tr><td>FCS / MICE 插补</td><td><code>PROC MI</code> + <code>FCS</code></td><td><code>mice::mice()</code>（按变量类型自动选 <code>pmm</code> / <code>norm</code> / <code>logreg</code> / <code>polyreg</code>）</td></tr>
+    <tr><td>联合正态 / MCMC</td><td><code>PROC MI</code> + <code>MCMC</code></td><td><code>Amelia::amelia()</code>（EMB 算法）；<code>mi::mi()</code>（联合模型 + 诊断图）</td></tr>
+    <tr><td>多层 / 纵向联合模型</td><td>无原生对应</td><td><code>jomo::jomo1rancon()</code> 等（JM 路线）</td></tr>
+    <tr><td>单调序贯插补</td><td><code>MONOTONE</code></td><td><code>mice</code> 按 <code>visitSequence</code> 顺序插补；<code>mi</code> 有单调模式选项</td></tr>
+    <tr><td>MNAR / δ 位移</td><td><code>MNAR</code> 语句；或后置 DATA step 改数</td><td><code>mice</code> 的 <code>post=</code>；或对 <code>complete(imp, i)</code> 逐套手改</td></tr>
+    <tr><td>Rubin 合并</td><td><code>PROC MIANALYZE</code></td><td><code>mice::pool()</code>；非回归量用 <code>pool.scalar()</code></td></tr>
+    <tr><td>迹图 / 收敛诊断</td><td><code>PROC MI</code> 的 <code>PLOT</code>；ODS Graphics</td><td><code>plot(imp)</code>、<code>densityplot(imp)</code>、<code>stripplot(imp)</code></td></tr>
+    <tr><td>插补模型设定</td><td><code>FCS REG(...)</code> 逐变量写</td><td><code>make.predictorMatrix()</code> + <code>make.method()</code></td></tr>
+  </tbody>
+</table>
+
+<h3>17.2 同一份任务，两边各写一遍</h3>
+
+<div class="codetabs" data-codetabs>
+  <div class="ct-btns">
+    <button class="ct-btn on" data-pane="p-sas">SAS</button>
+    <button class="ct-btn" data-pane="p-r">R</button>
+    <span class="ct-note">m = 50，同一套变量与同一个种子</span>
+  </div>
+  <div class="ct-pane on" id="p-sas">
+<pre><code>proc mi data=datain out=mi nimpute=50 seed=201101;
+    class TRT STRAT;
+    var BASE STRAT TRT V2 V4 V8 V12;
+    fcs
+        reg( V4  = BASE STRAT TRT V2 )
+        reg( V8  = BASE STRAT TRT V2 V4 )
+        reg( V12 = BASE STRAT TRT V2 V4 V8 );
+run;
+
+proc reg data=mi outest=pe noprint;
+    by _imputation_;
+    model V12 = TRT BASE / covb;
+run;
+
+proc mianalyze data=pe edf=236;
+    modeleffects TRT;
+run;</code></pre>
+  </div>
+  <div class="ct-pane" id="p-r">
+<pre><code class="r">library(mice)
+
+pred &lt;- make.predictorMatrix(dat)
+pred[, "id"] &lt;- 0                      # ID 不参与预测
+pred[, "miss12"] &lt;- 0                  # 辅助列也不参与
+
+meth &lt;- make.method(dat)
+meth[c("v4", "v8", "v12")] &lt;- "norm"   # 对应 SAS 的 FCS REG
+
+imp &lt;- mice(dat, m = 50, method = meth, predictorMatrix = pred,
+            maxit = 20, seed = 201101, printFlag = FALSE)
+
+fit &lt;- with(imp, lm(y12 ~ arm + base))
+summary(pool(fit))                     # Rubin's rules
+
+## 若要与 SAS 的 edf=236 对齐：
+summary(pool(fit, dfcom = 236))</code></pre>
+  </div>
+</div>
+
+<p>两边的结果应当一致到小数点后两位（随机数流不同，不会逐位相同）。对不上时，先查三件事：插补模型里的变量是否完全一致、<code>TRT</code> 是否被当成了连续变量、合并时用的是哪个自由度。</p>
+
+<h3>17.3 三个会改变结论的差异</h3>
+
+<table>
+  <thead><tr><th style="width:132px;">差异</th><th style="width:190px;">SAS 默认</th><th style="width:190px;">R 默认</th><th>后果</th></tr></thead>
+  <tbody>
+    <tr><td><b>合并自由度</b></td><td><code>MIANALYZE</code> 的 <code>EDF=</code> 默认为 1，即不做小样本校正（参考分布取正态）</td><td><code>pool()</code> 用 Barnard–Rubin，<code>dfcom</code> 取自分析模型</td><td>同样数据同样 m，R 的 p 值略大、CI 略宽。样本量小（例如每组 40 例）时这不是“小数差异”：一条 0.048 的 p 可能在 R 里变成 0.062</td></tr>
+    <tr><td><b>默认插补方法</b></td><td><code>FCS</code> 默认 <code>REG</code>（回归 + 后验抽参）</td><td><code>mice</code> 对连续变量默认 <code>pmm</code>（预测均值匹配）</td><td><code>REG</code> 会造出分布外的值（量表分超出范围、身高为负）；<code>PMM</code> 只从观测值里取，天然有界，但方差略大。写 SAP 时要说清用哪个</td></tr>
+    <tr><td><b>抽样层次</b></td><td>每个插补独立重抽参数（proper）</td><td><code>mice</code> 默认也 proper，但 <code>maxit=1</code> 或自己写循环很容易退化成“只抽值不抽参数”</td><td>退化后的覆盖率掉到 84.8% 这一档（第 16 节的单次随机回归），而点估计看着完全正常</td></tr>
+  </tbody>
+</table>
+
+<div class="box finding">
+  <span class="t">R 里没有 <code>MODELOBS=</code> 的对应物</span>
+  <p>第 15 节那份 SAP 用 <code>mnar model(… / modelobs=(TRT='PBO'))</code> 让对照组单独拟合插补模型。R 侧要做到同一件事，通常得自己写：用 <code>post=</code> 对插补值做位移，或者只拿对照组的数据训练模型再套到试验组。两种写法的<b>方差传播方式不同</b>——位移法不会让组间方差增大（第 12 节讲过），所以两边报出的 CI 宽度会有系统性差异。跨语言核对时，先确认对的是哪一种。</p>
+</div>
+
+<h3>17.4 R 侧的两个实用细节</h3>
+<pre><code class="r">## ① 已有的 m 套数据，转成 mids 再走 pool()
+imp &lt;- as.mids(long_format_data)      # 需要 .imp 与 .id 两列
+pool(with(imp, lm(y12 ~ arm + base)))
+
+## ② 合并非回归统计量（例如 CMH 加权应答率差）
+##    Q：每套的加权差；U：每套的 Wald 方差
+pool.scalar(Q = qhat, U = uhat, n = 240, k = 1)   # 返回 qbar / t / df / fmi</code></pre>
+
+<p>第 ② 条是第 15 节那个次终点的 R 版本：<code>PROC MIANALYZE</code> 与 <code>pool()</code> 都只能合并回归系数，遇到 CMH 加权差这类非回归量，两边都得手工喂 <span class="eq">Q̂</span> 与 <span class="eq">Û</span>。这也是为什么“MI 的方差”经常在代码里被算错——不是公式难，是接口不接。</p>
+
+<div class="box note">
+  <span class="t">这一节引用的 R 资料</span>
+  <p><code>mice</code> 的完整方法说明见 van Buuren 与 Groothuis-Oudshoorn 的 JSS 论文 <em class="ev">[lit 21]</em>；<code>mi</code> 的联合模型与诊断图见 Su 等 <em class="ev">[lit 22]</em>；<code>Amelia</code> 的 EMB 算法见 Honaker 等 <em class="ev">[lit 23]</em>。三者都在《Flexible Imputation of Missing Data》（第 3 条参考文献）里有横向比较。包版本以 CRAN 当前为准（写作时：mice 3.20.0、mi 1.3.3、Amelia 1.8.3、jomo 2.7-6）。</p>
+</div>
+
+<h2><span class="n">18</span>错误清单、检查表与术语</h2>
+<p class="lede">按项目阶段排，不按重要性排——因为错误通常发生在最忙的那一天。</p>
+
+<h3>阶段检查表</h3>
+<table>
+  <thead><tr><th style="width:110px;">阶段</th><th>必须确认的事</th><th style="width:190px;">证据放哪</th></tr></thead>
+  <tbody>
+    <tr><td>SAP</td><td>estimand 与缺失处理策略写清楚；主分析假设（MAR）与敏感性分析（MNAR）分开；δ 的来源预先声明</td><td>SAP 章节、模拟计划</td></tr>
+    <tr><td>数据</td><td>缺失模式表；各访视/各臂缺失率；脱落原因分布；间歇缺失比例</td><td>PROC MI 输出、CSR 表</td></tr>
+    <tr><td>插补模型</td><td>含分析模型全部变量与交互；不含有反馈的派生变量；基线完整；变量顺序按时间</td><td>程序注释、模型变量清单</td></tr>
+    <tr><td>运行</td><td>固定 SEED；m 与 FMI 匹配；NBITER 足够；迹图/ACF 留档</td><td>日志、ODS 图形</td></tr>
+    <tr><td>合并</td><td>EDF 显式给定；参数在正确尺度上合并；对比与 SE 同源</td><td>MIANALYZE 输出</td></tr>
+    <tr><td>敏感性</td><td>δ 网格完整报告；实际位移核对；二维网格（如适用）</td><td>tipping point 表/图</td></tr>
+    <tr><td>交付</td><td>m、FMI、插补模型、δ 依据四件套写进脚注</td><td>TFL 脚注、define.xml</td></tr>
+  </tbody>
+</table>
+
+<h3>十个高频错误</h3>
+<ol>
+  <li>用 <code>by trt;</code> 分开插补，却声称是 MAR 主分析。</li>
+  <li>插补模型只放基线，分析模型却有治疗×访视。</li>
+  <li>把“是否应答”“是否脱落”放进插补模型当作预测项。</li>
+  <li>基线有缺失，却没给基线写 FCS 语句，目标访视被用来补基线。</li>
+  <li><code>MONOTONE</code> 的 <code>VAR</code> 顺序不是时间顺序。</li>
+  <li>用 <code>MNAR ADJUST</code> 后不核对实际位移，直接相信 <code>SHIFT=</code>。</li>
+  <li><code>MIANALYZE</code> 不写 <code>EDF=</code>，小样本下区间偏窄。</li>
+  <li>m = 5 跑完就交，FMI 已经 0.4。</li>
+  <li>只报翻转的那个 δ，不报整条曲线。</li>
+  <li>把“tipping point 很远”说成“证明了 MAR”。</li>
+</ol>
+
+<h3>术语表</h3>
+<table>
+  <thead><tr><th style="width:210px;">英文原名</th><th>中文</th><th>一句话</th></tr></thead>
+  <tbody>
+    <tr><td>MCAR / MAR / MNAR</td><td>完全随机 / 随机 / 非随机缺失</td><td>缺失概率条件在什么上</td></tr>
+    <tr><td>Monotone missingness</td><td>单调缺失</td><td>存在顺序使“观测到则之前都观测到”</td></tr>
+    <tr><td>Data augmentation</td><td>数据增广</td><td>P-step 与 I-step 交替的吉布斯抽样</td></tr>
+    <tr><td>FCS / MICE</td><td>完全条件设定 / 链式方程</td><td>逐变量条件建模，循环插补</td></tr>
+    <tr><td>Congeniality</td><td>相容性</td><td>插补模型不比分析模型更窄</td></tr>
+    <tr><td>Proper imputation</td><td>恰当插补</td><td>插补值反映参数不确定性</td></tr>
+    <tr><td>FMI</td><td>缺失信息比例</td><td>参数因缺失损失的信息比例</td></tr>
+    <tr><td>Relative efficiency</td><td>相对效率</td><td>m 组插补相对无穷组的效率</td></tr>
+    <tr><td>Pattern mixture model</td><td>模式混合模型</td><td>按缺失模式分层建模</td></tr>
+    <tr><td>Selection model</td><td>选择模型</td><td>先结局、再缺失机制</td></tr>
+    <tr><td>Delta adjustment</td><td>δ 调整</td><td>对插补值加一个临床设定的偏移</td></tr>
+    <tr><td>Copy reference / J2R / CIR</td><td>拷贝参考 / 跳转参考 / 拷贝增量</td><td>停药后借用对照组的轨迹</td></tr>
+    <tr><td>Tipping point</td><td>临界点</td><td>结论翻转所需的 MNAR 偏离</td></tr>
+    <tr><td>Two-step approach</td><td>两步法</td><td>MAR 插补后再做 MNAR 位移</td></tr>
+    <tr><td>Bootstrap / ridge prior</td><td>自助 / 岭先验</td><td>小样本或高缺失时的稳定化手段</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="n">19</span>参考文献与附录</h2>
+<p class="lede">会议论文优先；SAS 行为的描述以官方文档为准。</p>
+
+<h3>参考文献</h3>
+<p class="ref-note">正文中的 <em class="ev">[lit n]</em> 表示该句依据的出处，<code>n</code> 即下方编号；多个编号表示该句同时依托几份资料。</p>
+<ol class="refs">
+  <li>Little RJA, Rubin DB. <i>Statistical Analysis with Missing Data</i>. 3rd ed. Wiley; 2019.</li>
+  <li>Rubin DB. <i>Multiple Imputation for Nonresponse in Surveys</i>. Wiley; 1987.</li>
+  <li>van Buuren S. <i>Flexible Imputation of Missing Data</i>. 2nd ed. CRC Press; 2018.</li>
+  <li>National Research Council. <i>The Prevention and Treatment of Missing Data in Clinical Trials</i>. National Academies Press; 2010.</li>
+  <li>ICH E9(R1). <i>Addendum on Estimands and Sensitivity Analysis in Clinical Trials to the Guideline on Statistical Principles for Clinical Trials</i>. Step 4, 20 Nov 2019.</li>
+  <li>Ratitch B, O'Kelly M, Tosiello R. Missing data in clinical trials: from clinical assumptions to statistical analysis using pattern mixture models. <i>Pharm Stat</i>. 2013;12(6):337–347. doi:10.1002/pst.1549.</li>
+  <li>Ratitch B, O'Kelly M. Implementation of pattern-mixture models using standard SAS/STAT procedures. <i>PharmaSUG</i> 2011; Paper SP04.</li>
+  <li>Li L. SAS V9.4 MNAR statement for multiple imputations for missing not at random in longitudinal clinical trials. <i>PharmaSUG</i> 2019; Paper ST-103.</li>
+  <li>Sui Y, Bu X, Duan Y, Li Y, Wang X. Application of tipping point analysis in clinical trials using the Multiple Imputation procedure in SAS. <i>PharmaSUG</i> 2023; Paper SD-069.</li>
+  <li>Agrawal J, Kale S. Tipping point analysis in SAS and R: a comparative approach to handling missing data in clinical research. <i>PHUSE</i> 2026 Connect APAC; Paper PP10.</li>
+  <li>Gawłowska M, Tomczyk M. Handling missing data in statistical programming using multiple imputations in SAS. <i>PHUSE</i> 2022 Connect EU; Paper PRE_AS10.</li>
+  <li>Berglund PA. Multiple imputation using the fully conditional specification method: a comparison of SAS, Stata, IVEware, and R. <i>SAS Global Forum</i> 2015; Paper 2081-2015.</li>
+  <li>White IR, Royston P, Wood AM. Multiple imputation using chained equations: issues and guidance for practice. <i>Stat Med</i>. 2011;30(4):377–399.</li>
+  <li>von Hippel PT. How many imputations do you need? A two-stage calculation using a quadratic rule. <i>Sociol Methods Res</i>. 2020;49(3):699–718.</li>
+  <li>Cro S, Morris TP, Kenward MG, Carpenter JR. Sensitivity analysis for clinical trials with missing continuous outcome data using controlled multiple imputation: a practical guide. <i>Stat Med</i>. 2020;39(21):2815–2842.</li>
+  <li>Carpenter JR, Roger JH, Kenward MG. Analysis of longitudinal trials with protocol deviation: a framework for relevant, accessible, and inference-based assumptions. <i>J Biopharm Stat</i>. 2013;23(6):1352–1371.</li>
+  <li>SAS Institute Inc. <i>SAS/STAT 15.1 User's Guide</i>: The MI Procedure; The MIANALYZE Procedure. Cary, NC: SAS Institute Inc.</li>
+  <li>Little RJA. A test of missing completely at random for multivariate data with missing values. <i>J Am Stat Assoc</i>. 1988;83(404):1198–1202.</li>
+  <li>Meng XL. Multiple-imputation inferences with uncongenial sources of input. <i>Stat Sci</i>. 1994;9(4):538–558.</li>
+  <li>O'Kelly M, Ratitch B. <i>Clinical Trials with Missing Data: A Guide for Practitioners</i>. Wiley; 2014.</li>
+  <li>van Buuren S, Groothuis-Oudshoorn K. mice: multivariate imputation by chained equations in R. <i>J Stat Softw</i>. 2011;45(3):1–67. doi:10.18637/jss.v045.i03.</li>
+  <li>Su YS, Gelman A, Hill J, Yajima M. Multiple imputation with diagnostics (mi) in R: opening windows into the black box. <i>J Stat Softw</i>. 2011;45(2):1–31. doi:10.18637/jss.v045.i02.</li>
+  <li>Honaker J, King G, Blackwell M. Amelia II: a program for missing data. <i>J Stat Softw</i>. 2011;45(7):1–47. doi:10.18637/jss.v045.i07.</li>
+  <li>Feng J, Liu J. Sensitivity analysis for missing data using control-based pattern imputation. <i>PharmaSUG</i> 2023; Paper SA-188.</li>
+  <li>Zhang Z, Li G. Handling missing data in clinical trials with multiple imputation methods. <i>PharmaSUG China</i> 2025; Paper SA-148.</li>
+  <li>Cui X. Experiences in building CDISC compliant ADaM dataset to support multiple imputation analysis for clinical trials. <i>PharmaSUG</i> 2019; Paper ST-160.</li>
+</ol>
+
+<h3>附录 A：可复跑的 SAS 程序骨架</h3>
+<pre><code>/* ============================================================
+   0. 环境与宏变量
+   ============================================================ */
+%let seed = 20261208;
+%let m    = 50;
+%let dir  = /path/to/project;       /* 改成实际路径 */
+
+/* ============================================================
+   1. 宽表：每个受试者一行，基线 + 各访视
+   ============================================================ */
+data adeff_wide;
+  set adeff;
+  by usubjid;
+  retain base y4 y8 y12 miss12;
+  array v[3] y4 y8 y12;
+  if first.usubjid then do; base=.; y4=.; y8=.; y12=.; miss12=0; end;
+  if visit=4  then y4  = chg;
+  if visit=8  then y8  = chg;
+  if visit=12 then y12 = chg;
+  if last.usubjid then do;
+    miss12 = (y12 = .);
+    output;
+  end;
+  keep usubjid arm site base y4 y8 y12 miss12;
+run;
+
+/* ============================================================
+   2. 缺失模式
+   ============================================================ */
+proc mi data=adeff_wide nimpute=0 displaypattern=all;
+  var base y4 y8 y12;
+run;
+
+/* ============================================================
+   3. MAR 主插补（单调；非单调则改 fcs / mcmc）
+   ============================================================ */
+proc mi data=adeff_wide out=mi_mar seed=&seed. nimpute=&m.;
+  class arm site;
+  var base arm site y4 y8 y12;
+  monotone reg;
+run;
+
+/* ============================================================
+   4. 分析 + 合并
+   ============================================================ */
+ods output ParameterEstimates=pe_mar;
+proc glm data=mi_mar;
+  by _Imputation_;
+  class arm;
+  model y12 = arm base / solution;
+run;
+ods output close;
+
+proc mianalyze data=pe_mar edf=236;
+  modeleffects arm;
+run;
+
+/* ============================================================
+   5. 敏感性：δ 网格（示意，正式版需循环与日志）
+   ============================================================ */
+proc mi data=adeff_wide out=mi_d4 seed=&seed. nimpute=&m. noprint;
+  class arm site;
+  var base arm site y4 y8 y12;
+  monotone reg;
+  mnar adjust(y12 / shift=4 adjustobs=(arm='1'));
+run;
+
+ods output ParameterEstimates=pe_d4;
+proc glm data=mi_d4; by _Imputation_; class arm;
+  model y12 = arm base / solution; run;
+ods output close;
+
+proc mianalyze data=pe_d4 edf=236;
+  modeleffects arm;
+run;</code></pre>
+
+<h3>附录 B：数字是怎么来的</h3>
+<p>报告里的每个数字由 <code>sim_mi.py</code> 生成：240 例、固定种子 20261208、m = 50，顺序回归插补（每个访视对基线、臂别、分层因素与既往访视回归，抽参数后抽插补值），Rubin 合并，δ 在后置阶段加到试验组第 12 周原本缺失的记录上。脚本把结果写成 JSON，构建脚本再填入本页；页面里没有任何手抄数字。</p>
+
+<p>它与 <code>PROC MI</code> 的差别在实现，不在方法：<code>PROC MI</code> 的随机数流、参数抽样顺序与先验都和这段 Python 不同，所以数字不会逐位一致。要核对 SAS 侧，跑附录 A 的程序，看 <code>MIANALYZE</code> 的 <i>Fraction Missing Information</i> 与 <i>Relative Efficiency</i> 两列，量级应当接近。</p>
+
+<footer>
+  <p>本页为本地审阅稿，未发布。SAS 代码未经本机执行；所有案例数字来自模拟。正文 <em class="ev">[lit n]</em> 的编号对应上方参考文献。</p>
+</footer>
+
+</div>
+
+<script>window.MI_DATA = {"delta_curve":[{"d":0.0,"q":-3.5117963529249736,"se":0.44504980738830574,"p":6.121697329424413e-13,"lo":-4.391263352098787,"hi":-2.6323293537511603},{"d":0.5,"q":-3.3498877229095974,"se":0.4462239014704598,"p":4.920747491096661e-12,"lo":-4.231556535358383,"hi":-2.4682189104608114},{"d":1.0,"q":-3.1879790928942207,"se":0.4484092178764079,"p":3.9918647848454125e-11,"lo":-4.0737513166581545,"hi":-2.302206869130287},{"d":1.5,"q":-3.0260704628788444,"se":0.45159107647893987,"p":3.251434346302973e-10,"lo":-3.9178288966166237,"hi":-2.134312029141065},{"d":2.0,"q":-2.8641618328634677,"se":0.45574860535183875,"p":2.6279249306977326e-09,"lo":-3.7637613398459817,"hi":-1.9645623258809537},{"d":2.5,"q":-2.702253202848092,"se":0.46085539971963785,"p":2.0693665947652387e-08,"lo":-3.611511422409959,"hi":-1.7929949832862246},{"d":3.0,"q":-2.5403445728327156,"se":0.46688031107256045,"p":1.5510416507250835e-07,"lo":-3.4610327772310407,"hi":-1.6196563684343905},{"d":3.5,"q":-2.378435942817339,"se":0.4737883151044747,"p":1.0784496381883172e-06,"lo":-3.3122704413123536,"hi":-1.4446014443223243},{"d":4.0,"q":-2.2165273128019627,"se":0.48154140781216925,"p":6.783552095730469e-06,"lo":-3.165161815675904,"hi":-1.2678928099280213},{"d":4.5,"q":-2.054618682786587,"se":0.4900994843822806,"p":3.776863145845828e-05,"lo":-3.019637965680986,"hi":-1.0895993998921876},{"d":5.0,"q":-1.8927100527712102,"se":0.4994211639405078,"p":0.00018307847855224258,"lo":-2.8756251376433077,"hi":-0.9097949678991125},{"d":5.5,"q":-1.7308014227558337,"se":0.5094645332478682,"p":0.0007646507798480405,"lo":-2.733046352507918,"hi":-0.7285564930037496},{"d":6.0,"q":-1.5688927927404572,"se":0.5201877925606363,"p":0.002740049584686484,"lo":-2.591822951534205,"hi":-0.5459626339467099},{"d":6.5,"q":-1.4069841627250808,"se":0.5315497960366549,"p":0.008433985875252471,"lo":-2.451876000023863,"hi":-0.3620923254262982},{"d":7.0,"q":-1.245075532709704,"se":0.5435104866053403,"p":0.022423169188773417,"lo":-2.3131274910454658,"hi":-0.17702357437394234},{"d":7.5,"q":-1.0831669026943278,"se":0.5560312308487725,"p":0.05194678483383717,"lo":-2.1755013238126004,"hi":0.009167518423945031},{"d":8.0,"q":-0.9212582726789512,"se":0.5690750631984244,"p":0.10601122603523072,"lo":-2.0389240565675584,"hi":0.19640751120965605},{"d":8.5,"q":-0.7593496426635745,"se":0.5826068508653524,"p":0.19290223073680923,"lo":-1.9033254506931505,"hi":0.38462616536600136},{"d":9.0,"q":-0.5974410126481982,"se":0.5965933917183946,"p":0.3169474662919657,"lo":-1.768638832228684,"hi":0.5737568069322876},{"d":9.5,"q":-0.43553238263282174,"se":0.6110034571544873,"p":0.4761578083109699,"lo":-1.6348013007626514,"hi":0.763736535497008},{"d":10.0,"q":-0.27362375261744537,"se":0.6258077911893359,"p":0.6620421223354134,"lo":-1.5017538156164307,"hi":0.9545063103815399},{"d":10.5,"q":-0.11171512260206894,"se":0.64097907580332,"p":0.8616720742211424,"lo":-1.3694411868843441,"hi":1.1460109416802062},{"d":11.0,"q":0.0501935074133075,"se":0.6564918712123887,"p":0.9390681948331744,"lo":-1.2378119953839164,"hi":1.3381990102105314},{"d":11.5,"q":0.2121021374286839,"se":0.672322538343072,"p":0.7524488709148736,"lo":-1.1068184616721632,"hi":1.5310227365295312},{"d":12.0,"q":0.3740107674440603,"se":0.6884491494700694,"p":0.5870277757654556,"lo":-0.9764162805123804,"hi":1.724437815400501}],"tip":7.467030040337172,"delta_rows":[{"d":0.0,"q":-3.5117963529249736,"se":0.44504980738830574,"p":6.121697329424413e-13},{"d":2.0,"q":-2.8641618328634677,"se":0.45574860535183875,"p":2.6279249306977326e-09},{"d":4.0,"q":-2.2165273128019627,"se":0.48154140781216925,"p":6.783552095730469e-06},{"d":6.0,"q":-1.5688927927404572,"se":0.5201877925606363,"p":0.002740049584686484},{"d":8.0,"q":-0.9212582726789512,"se":0.5690750631984244,"p":0.10601122603523072},{"d":10.0,"q":-0.27362375261744537,"se":0.6258077911893359,"p":0.6620421223354134}]};</script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var root = document.documentElement;
+  var css = function (n) { return getComputedStyle(root).getPropertyValue(n).trim(); };
+  var C = {};
+  function palette() {
+    C.ink = css('--ink') || '#17181a';
+    C.muted = css('--muted') || '#5b6570';
+    C.faint = css('--faint') || '#8b949e';
+    C.rule = css('--rule') || '#d8dde3';
+    C.soft = css('--rule-soft') || '#eaeef2';
+    C.accent = css('--accent') || '#1b4f8a';
+    C.accentSoft = css('--accent-soft') || '#eef3f8';
+    C.emerald = css('--emerald') || '#0f7b5f';
+    C.emeraldSoft = css('--emerald-soft') || '#f0f7f4';
+    C.cav = css('--cav') || '#8a5a00';
+    C.bad = css('--bad') || '#9a2b2b';
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(rnd) {
+    var u = 0, v = 0;
+    while (u === 0) u = rnd();
+    while (v === 0) v = rnd();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function plogis(x) { return 1 / (1 + Math.exp(-x)); }
+  function fmt(x, d) {
+    if (!isFinite(x)) return '∞';
+    return x.toFixed(d === undefined ? 2 : d);
+  }
+
+  function setup(cv, h) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = cv.clientWidth || 820;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.height = h + 'px';
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function axis(ctx, x0, y0, x1, y1) {
+    ctx.strokeStyle = C.rule; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+
+  /* ======================================================= 1. mechanisms */
+  (function () {
+    var cv = $('#c-mech'); if (!cv) return;
+    var state = { seed: 41, mode: 'mcar', pts: [] };
+
+    function build() {
+      var rnd = mulberry32(state.seed);
+      var a = [];
+      for (var i = 0; i < 150; i++) {
+        var x = gauss(rnd);
+        var arm = rnd() < 0.5 ? 1 : 0;
+        var y = 0.6 - 3.0 * arm + 0.9 * x + 1.9 * gauss(rnd);
+        var p;
+        if (state.mode === 'mcar') p = 0.30;
+        else if (state.mode === 'mar') {
+          p = arm === 1 ? plogis(0.2 + 2.0 * x) : plogis(-1.2 + 0.4 * x);
+        } else p = arm === 1 ? plogis(-0.9 + 0.9 * (y + 1.0)) : 0.18;
+        p = Math.max(0.04, Math.min(0.78, p));
+        a.push({ x: x, y: y, arm: arm, miss: rnd() < p });
+      }
+      state.pts = a;
+    }
+
+    function stats() {
+      var p = state.pts;
+      function mean(v) { return v.reduce(function (s, q) { return s + q; }, 0) / v.length; }
+      var t1 = p.filter(function (d) { return d.arm === 1; }).map(function (d) { return d.y; });
+      var t0 = p.filter(function (d) { return d.arm === 0; }).map(function (d) { return d.y; });
+      var c1 = p.filter(function (d) { return d.arm === 1 && !d.miss; }).map(function (d) { return d.y; });
+      var c0 = p.filter(function (d) { return d.arm === 0 && !d.miss; }).map(function (d) { return d.y; });
+      var trueD = mean(t1) - mean(t0);
+      var ccD = mean(c1) - mean(c0);
+      var m1 = p.filter(function (d) { return d.arm === 1 && d.miss; }).length / t1.length;
+      var m0 = p.filter(function (d) { return d.arm === 0 && d.miss; }).length / t0.length;
+
+      /* ANCOVA on observed records: y ~ 1 + arm + baseline x */
+      var obs = p.filter(function (d) { return !d.miss; });
+      var s00 = obs.length, s01 = 0, s02 = 0, s11 = 0, s12 = 0, s22 = 0;
+      var s0y = 0, s1y = 0, s2y = 0;
+      obs.forEach(function (d) {
+        s01 += d.arm; s02 += d.x; s11 += d.arm * d.arm; s12 += d.arm * d.x; s22 += d.x * d.x;
+        s0y += d.y; s1y += d.arm * d.y; s2y += d.x * d.y;
+      });
+      var A = [[s00, s01, s02], [s01, s11, s12], [s02, s12, s22]];
+      var v = [s0y, s1y, s2y];
+      var bArm = 0;
+      (function () {
+        var M = A.map(function (row, i) { return row.concat([v[i]]); });
+        for (var i = 0; i < 3; i++) {
+          var piv = i;
+          for (var r = i + 1; r < 3; r++) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
+          var tmp = M[i]; M[i] = M[piv]; M[piv] = tmp;
+          var div = M[i][i] || 1e-9;
+          for (var c = i; c < 4; c++) M[i][c] /= div;
+          for (var r2 = 0; r2 < 3; r2++) {
+            if (r2 === i) continue;
+            var f = M[r2][i];
+            for (var c2 = i; c2 < 4; c2++) M[r2][c2] -= f * M[i][c2];
+          }
+        }
+        bArm = M[1][3];
+      })();
+
+      return { trueD: trueD, ccD: ccD, adjD: bArm, m1: m1, m0: m0 };
+    }
+
+    function draw() {
+      var s = setup(cv, 330), ctx = s.ctx, W = s.w, H = s.h;
+      var padL = 46, padR = 186, padT = 16, padB = 42;
+      var iw = W - padL - padR, ih = H - padT - padB;
+      var xmin = -3, xmax = 3, ymin = -9, ymax = 6;
+      var sx = function (x) { return padL + (x - xmin) / (xmax - xmin) * iw; };
+      var sy = function (y) { return padT + (ymax - y) / (ymax - ymin) * ih; };
+
+      ctx.strokeStyle = C.soft; ctx.lineWidth = 1;
+      [-2, 0, 2].forEach(function (g) {
+        ctx.beginPath(); ctx.moveTo(sx(g), padT); ctx.lineTo(sx(g), padT + ih); ctx.stroke();
+      });
+      [-8, -4, 0, 4].forEach(function (g) {
+        ctx.beginPath(); ctx.moveTo(padL, sy(g)); ctx.lineTo(padL + iw, sy(g)); ctx.stroke();
+      });
+      axis(ctx, padL, padT, padL + iw, padT + ih);
+
+      ctx.fillStyle = C.faint; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      [-2, 0, 2].forEach(function (g) { ctx.fillText(String(g), sx(g), padT + ih + 18); });
+      ctx.textAlign = 'right';
+      [-8, -4, 0, 4].forEach(function (g) { ctx.fillText(String(g), padL - 8, sy(g) + 4); });
+      ctx.textAlign = 'left';
+      ctx.fillText('基线严重度（z）', padL, padT + ih + 32);
+      ctx.save(); ctx.translate(14, padT + ih / 2); ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center'; ctx.fillText('第 12 周变化值', 0, 0); ctx.restore();
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(padL, padT, iw, ih); ctx.clip();
+      state.pts.forEach(function (d) {
+        if (!d.miss) return;
+        ctx.save();
+        ctx.strokeStyle = '#c3ccd6'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        if (d.arm === 1) ctx.rect(sx(d.x) - 3, sy(d.y) - 3, 6, 6);
+        else ctx.arc(sx(d.x), sy(d.y), 3, 0, Math.PI * 2);
+        ctx.stroke(); ctx.restore();
+      });
+      state.pts.forEach(function (d) {
+        if (d.miss) return;
+        ctx.fillStyle = d.arm === 1 ? C.emerald : C.accent;
+        ctx.beginPath();
+        if (d.arm === 1) ctx.rect(sx(d.x) - 3, sy(d.y) - 3, 6, 6);
+        else ctx.arc(sx(d.x), sy(d.y), 3.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+      ctx.strokeStyle = C.soft; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padL + iw, padT); ctx.lineTo(padL + iw, padT + ih); ctx.stroke();
+
+      var st = stats();
+      var x0 = W - padR + 16;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = C.ink; ctx.font = '600 11.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.fillText('缺失率', x0, padT + 6);
+      [['对照', st.m0, C.accent], ['试验', st.m1, C.emerald]].forEach(function (r, i) {
+        var yy = padT + 22 + i * 20;
+        ctx.fillStyle = C.muted; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+        ctx.fillText(r[0], x0, yy + 4);
+        ctx.fillStyle = C.soft; ctx.fillRect(x0 + 30, yy - 5, 92, 8);
+        ctx.fillStyle = r[2]; ctx.fillRect(x0 + 30, yy - 5, 92 * r[1], 8);
+        ctx.fillStyle = C.ink; ctx.fillText(Math.round(r[1] * 100) + '%', x0 + 128, yy + 4);
+      });
+
+      ctx.fillStyle = C.ink; ctx.font = '600 11.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.fillText('缺失依赖', x0, padT + 82);
+      var deps = state.mode === 'mcar' ? ['基线', false, '结局', false]
+        : state.mode === 'mar' ? ['基线', true, '结局', false]
+          : ['基线', false, '结局', true];
+      [[deps[0], deps[1]], [deps[2], deps[3]]].forEach(function (r, i) {
+        var yy = padT + 98 + i * 19;
+        ctx.fillStyle = C.muted; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+        ctx.fillText(r[0], x0, yy + 4);
+        ctx.beginPath(); ctx.arc(x0 + 44, yy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = r[1] ? C.emerald : '#fff'; ctx.fill();
+        ctx.strokeStyle = r[1] ? C.emerald : C.rule; ctx.stroke();
+        ctx.fillStyle = r[1] ? C.emerald : C.faint;
+        ctx.fillText(r[1] ? '是' : '否', x0 + 54, yy + 4);
+      });
+
+      ctx.fillStyle = C.ink; ctx.font = '600 11.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('图例', x0, padT + 150);
+      var ly = padT + 170;
+      ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(x0 + 5, ly - 4, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.muted; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.fillText('对照（观测）', x0 + 14, ly);
+      ctx.fillStyle = C.emerald; ctx.fillRect(x0 + 2, ly + 12, 6, 6);
+      ctx.fillStyle = C.muted; ctx.fillText('试验（观测）', x0 + 14, ly + 20);
+      ctx.save(); ctx.strokeStyle = '#c3ccd6'; ctx.setLineDash([3, 3]);
+      ctx.strokeRect(x0 + 2, ly + 34, 6, 6); ctx.restore();
+      ctx.fillStyle = C.muted; ctx.fillText('未观测（教学用）', x0 + 14, ly + 42);
+
+      $('#mech-true').textContent = fmt(st.trueD, 2);
+      $('#mech-cc').textContent = fmt(st.ccD, 2);
+      $('#mech-adj').textContent = fmt(st.adjD, 2);
+      var bias = st.ccD - st.trueD;
+      var el = $('#mech-bias');
+      el.textContent = (bias > 0 ? '+' : '') + fmt(bias, 2);
+      el.style.color = Math.abs(bias) < 0.25 ? C.emerald : C.bad;
+      var msg = state.mode === 'mcar' ? 'MCAR：完整病例近似无偏'
+        : state.mode === 'mar' ? 'MAR：校正基线后偏倚基本消失'
+          : 'MNAR：校正也救不回来';
+      $('#mech-msg').textContent = msg;
+    }
+
+    $$('[data-mech]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.getAttribute('data-mech');
+        if (m === 'resample') { state.seed += 1; }
+        else {
+          state.mode = m;
+          $$('[data-mech]').forEach(function (x) {
+            if (x.getAttribute('data-mech') !== 'resample') x.classList.toggle('on', x === b);
+          });
+        }
+        build(); draw();
+      });
+    });
+    build(); draw();
+    window.addEventListener('resize', draw);
+  })();
+
+  /* ========================================================= 2. pattern */
+  (function () {
+    var grid = $('#pat-grid'); if (!grid) return;
+    var N = 14, V = 4;
+    var state = { intermittent: true, sorted: true, last: [], miss: [] };
+
+    function build() {
+      var rnd = mulberry32(97);
+      state.last = []; state.miss = [];
+      for (var i = 0; i < N; i++) {
+        var last = rnd() < 0.34 ? Math.floor(rnd() * V) : V - 1;
+        var row = [];
+        for (var j = 0; j < V; j++) row.push(j > last);
+        if (state.intermittent && last >= 2) {
+          for (var k = 1; k < last; k++) {
+            if (rnd() < 0.20) row[k] = true;
+          }
+          if (row.slice(1, last).every(function (x) { return !x; }) && rnd() < 0.12) {
+            row[1 + Math.floor(rnd() * (last - 1))] = true;
+          }
+        }
+        state.last.push(last); state.miss.push(row);
+      }
+    }
+
+    function cells() {
+      grid.innerHTML = '';
+      var order = state.last.map(function (v, i) { return i; });
+      if (state.sorted) order.sort(function (a, b) { return state.last[b] - state.last[a]; });
+      order.forEach(function (i) {
+        for (var j = 0; j < V; j++) {
+          var d = document.createElement('div');
+          d.className = 'pat-cell' + (state.miss[i][j] ? ' miss' : '');
+          d.title = '受试者 ' + (i + 1) + ' · 访视 ' + (j === 0 ? '基线' : 'W' + (j * 4));
+          grid.appendChild(d);
+        }
+      });
+      var mono = state.miss.every(function (row) {
+        var seen = false;
+        return row.every(function (m) { if (m) seen = true; return !(seen && !m); });
+      });
+      $('#pat-state').textContent = mono ? '单调' : '非单调';
+      $('#pat-state').style.color = mono ? C.emerald : C.bad;
+      $('#pat-stmt').textContent = mono ? 'MONOTONE 可用' : 'MONOTONE 会报错';
+      $('#pat-stmt').style.color = mono ? C.emerald : C.bad;
+    }
+
+    $('#pat-toggle').addEventListener('click', function () {
+      state.intermittent = !state.intermittent;
+      this.classList.toggle('on', state.intermittent);
+      this.textContent = state.intermittent ? '间歇缺失：开' : '间歇缺失：关';
+      build(); cells();
+    });
+    $('#pat-sort').addEventListener('click', function () {
+      state.sorted = !state.sorted;
+      this.classList.toggle('on', state.sorted);
+      cells();
+    });
+    build(); cells();
+  })();
+
+  /* ============================================================ 3. MCMC */
+  (function () {
+    var cv = $('#c-mcmc'); if (!cv) return;
+    var n = 80, data = [], state = {}, timer = null, playing = false;
+
+    function reset() {
+      var rnd = mulberry32(2026);
+      data = [];
+      for (var i = 0; i < n; i++) {
+        var x = -2 + 4 * rnd();
+        var y = 0.4 + 1.1 * x + 1.1 * gauss(rnd);
+        data.push({ x: x, y: y, miss: rnd() < 0.32 });
+      }
+      var obs = data.filter(function (d) { return !d.miss; });
+      var fit = ols(obs);
+      state = { b: fit.b, s2: fit.s2, imp: data.map(function (d) { return d.y; }), iter: 0, hist: [] };
+      data.forEach(function (d, i) {
+        if (d.miss) state.imp[i] = state.b[0] + state.b[1] * d.x;
+      });
+      state.hist.push(state.b[1]);
+      stop(); playing = false;
+      var pb = $('#mcmc-play'); if (pb) { pb.classList.remove('on'); pb.textContent = '播放'; }
+      draw();
+    }
+
+    function ols(rows) {
+      var s00 = rows.length, s01 = 0, s11 = 0, s0y = 0, s1y = 0;
+      rows.forEach(function (r) { s01 += r.x; s11 += r.x * r.x; s0y += r.y; s1y += r.x * r.y; });
+      var det = s00 * s11 - s01 * s01;
+      var b0 = (s11 * s0y - s01 * s1y) / det;
+      var b1 = (s00 * s1y - s01 * s0y) / det;
+      var rss = 0;
+      rows.forEach(function (r) { var e = r.y - b0 - b1 * r.x; rss += e * e; });
+      var df = rows.length - 2;
+      var inv = [[s11 / det, -s01 / det], [-s01 / det, s00 / det]];
+      return { b: [b0, b1], rss: rss, df: df, inv: inv, s2: rss / df };
+    }
+
+    function fullRows() {
+      return data.map(function (d, i) { return { x: d.x, y: state.imp[i] }; });
+    }
+    function chi2(k, rnd) {
+      var s = 0;
+      for (var i = 0; i < k; i++) { var z = gauss(rnd); s += z * z; }
+      return s;
+    }
+    function chol2(A) {
+      var a = Math.sqrt(Math.max(1e-12, A[0][0]));
+      var b = A[1][0] / a;
+      var c = Math.sqrt(Math.max(1e-12, A[1][1] - b * b));
+      return [[a, 0], [b, c]];
+    }
+
+    var rndStep = mulberry32(777);
+    function step() {
+      var fit = ols(fullRows());
+      var df = n - 2;
+      var s2 = fit.rss / chi2(df, rndStep);
+      var L = chol2(fit.inv.map(function (row) { return row.map(function (v) { return v * s2; }); }));
+      var z0 = gauss(rndStep), z1 = gauss(rndStep);
+      var b0 = fit.b[0] + L[0][0] * z0;
+      var b1 = fit.b[1] + L[1][0] * z0 + L[1][1] * z1;
+      state.b = [b0, b1]; state.s2 = s2;
+      data.forEach(function (d, i) {
+        if (d.miss) state.imp[i] = b0 + b1 * d.x + Math.sqrt(s2) * gauss(rndStep);
+      });
+      state.iter += 1;
+      state.hist.push(b1);
+      if (state.hist.length > 100) state.hist.shift();
+      draw();
+    }
+
+    function draw() {
+      var s = setup(cv, 330), ctx = s.ctx, W = s.w, H = s.h;
+      var padL = 46, padT = 16, padB = 36;
+      var split = Math.max(360, Math.min(520, W - 250));
+      var iw = split - padL - 14, ih = H - padT - padB;
+      var xmin = -2.4, xmax = 2.4, ymin = -4.5, ymax = 5.5;
+      var sx = function (x) { return padL + (x - xmin) / (xmax - xmin) * iw; };
+      var sy = function (y) { return padT + (ymax - y) / (ymax - ymin) * ih; };
+
+      ctx.strokeStyle = C.soft; ctx.lineWidth = 1;
+      [0].forEach(function (g) {
+        ctx.beginPath(); ctx.moveTo(padL, sy(g)); ctx.lineTo(padL + iw, sy(g)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(sx(g), padT); ctx.lineTo(sx(g), padT + ih); ctx.stroke();
+      });
+      ctx.strokeStyle = C.rule;
+      ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ih); ctx.lineTo(padL + iw, padT + ih); ctx.stroke();
+
+      var b0 = state.b[0], b1 = state.b[1], sd = Math.sqrt(state.s2);
+      ctx.fillStyle = 'rgba(27,79,138,.05)';
+      ctx.beginPath();
+      ctx.moveTo(sx(xmin), sy(b0 + b1 * xmin + 1.96 * sd));
+      ctx.lineTo(sx(xmax), sy(b0 + b1 * xmax + 1.96 * sd));
+      ctx.lineTo(sx(xmax), sy(b0 + b1 * xmax - 1.96 * sd));
+      ctx.lineTo(sx(xmin), sy(b0 + b1 * xmin - 1.96 * sd));
+      ctx.closePath(); ctx.fill();
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(padL, padT, iw, ih); ctx.clip();
+      data.forEach(function (d, i) {
+        if (d.miss) {
+          ctx.fillStyle = 'rgba(15,123,95,.22)';
+          ctx.strokeStyle = C.emerald; ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.arc(sx(d.x), sy(state.imp[i]), 3.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.fillStyle = C.accent;
+          ctx.beginPath(); ctx.arc(sx(d.x), sy(d.y), 2.7, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      ctx.restore();
+
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(sx(xmin), sy(b0 + b1 * xmin)); ctx.lineTo(sx(xmax), sy(b0 + b1 * xmax)); ctx.stroke();
+
+      ctx.fillStyle = C.faint; ctx.font = '10.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      [-2, 0, 2].forEach(function (g) { ctx.fillText(String(g), sx(g), padT + ih + 16); });
+      ctx.textAlign = 'right';
+      [-4, 0, 4].forEach(function (g) { ctx.fillText(String(g), padL - 7, sy(g) + 3.5); });
+      ctx.textAlign = 'center';
+      ctx.textAlign = 'left';
+      ctx.fillText('观测', padL + 10, padT + 13);
+      ctx.beginPath(); ctx.arc(padL + 4, padT + 10, 2.7, 0, Math.PI * 2); ctx.fillStyle = C.accent; ctx.fill();
+      ctx.fillStyle = C.emerald; ctx.beginPath(); ctx.arc(padL + 52, padT + 10, 2.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.faint; ctx.fillText('插补', padL + 59, padT + 13);
+
+      var tx = split + 24, tw = W - tx - 16;
+      ctx.strokeStyle = C.soft; ctx.beginPath(); ctx.moveTo(split, padT); ctx.lineTo(split, H - padB); ctx.stroke();
+      ctx.fillStyle = C.ink; ctx.font = '600 11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'left'; ctx.fillText('斜率 β₁ 轨迹', tx, padT + 4);
+
+      var hist = state.hist, hmin = Math.min.apply(null, hist), hmax = Math.max.apply(null, hist);
+      if (hmax - hmin < 0.10) { var mid = (hmax + hmin) / 2; hmin = mid - 0.05; hmax = mid + 0.05; }
+      var ty0 = padT + 22, ty1 = H - padB - 12;
+      var hy = function (v) { return ty1 - (v - hmin) / (hmax - hmin) * (ty1 - ty0); };
+      ctx.strokeStyle = C.rule; ctx.beginPath(); ctx.moveTo(tx, ty1); ctx.lineTo(tx + tw, ty1); ctx.stroke();
+      ctx.strokeStyle = C.emerald; ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      hist.forEach(function (v, i) {
+        var xx = tx + (hist.length === 1 ? tw / 2 : i / (hist.length - 1) * tw);
+        if (i === 0) ctx.moveTo(xx, hy(v)); else ctx.lineTo(xx, hy(v));
+      });
+      ctx.stroke();
+      if (hist.length === 1) {
+        ctx.fillStyle = C.emerald; ctx.beginPath(); ctx.arc(tx + tw / 2, hy(hist[0]), 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = C.faint; ctx.font = '10px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(fmt(hmax, 2), tx + tw, ty0 - 4);
+      ctx.fillText(fmt(hmin, 2), tx + tw, ty1 + 11);
+      ctx.textAlign = 'left';
+      ctx.fillText('迭代 ' + state.iter, tx, H - 10);
+
+      $('#mcmc-iter').textContent = state.iter;
+      $('#mcmc-beta').textContent = fmt(state.b[1], 3);
+      $('#mcmc-sigma').textContent = fmt(Math.sqrt(state.s2), 3);
+    }
+
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+    $('#mcmc-step').addEventListener('click', function () { stop(); playing = false; $('#mcmc-play').classList.remove('on'); step(); });
+    $('#mcmc-play').addEventListener('click', function () {
+      if (playing) { stop(); playing = false; this.classList.remove('on'); this.textContent = '播放'; return; }
+      if (state.iter > 80) reset();
+      playing = true; this.classList.add('on'); this.textContent = '暂停';
+      timer = setInterval(function () {
+        if (state.iter > 80) { stop(); playing = false; $('#mcmc-play').classList.remove('on'); $('#mcmc-play').textContent = '播放'; return; }
+        step();
+      }, 130);
+    });
+    $('#mcmc-reset').addEventListener('click', reset);
+    reset();
+    window.addEventListener('resize', draw);
+  })();
+
+  /* ============================================================= 4. FCS */
+  (function () {
+    var ring = $('#fcs-ring'); if (!ring) return;
+    var nodes = [
+      { id: 'base', label: 'BASE', sub: '完整' },
+      { id: 'y4', label: 'Y4', sub: '第 4 周' },
+      { id: 'y8', label: 'Y8', sub: '第 8 周' },
+      { id: 'y12', label: 'Y12', sub: '第 12 周' },
+      { id: 'resp', label: 'RESP', sub: '应答' }
+    ];
+    var targets = [1, 2, 3, 4];
+    var eq = {
+      1: 'Y4 ~ BASE + ARM + SITE + Y8 + Y12 + RESP',
+      2: 'Y8 ~ BASE + ARM + SITE + Y4 + Y12 + RESP',
+      3: 'Y12 ~ BASE + ARM + SITE + Y4 + Y8 + RESP',
+      4: 'RESP ~ BASE + ARM + SITE + Y4 + Y8 + Y12'
+    };
+    var state = { idx: 0, cycle: 1, timer: null, playing: false };
+
+    function render() {
+      ring.innerHTML = '';
+      nodes.forEach(function (n, i) {
+        var d = document.createElement('div');
+        var isTarget = i === targets[state.idx];
+        d.className = 'fcs-node' + (isTarget ? ' on' : '') + (i < targets[state.idx] ? ' done' : '');
+        d.innerHTML = '<b>' + n.sub + '</b>' + n.label;
+        ring.appendChild(d);
+        if (i < nodes.length - 1) {
+          var a = document.createElement('span');
+          a.className = 'fcs-arrow'; a.textContent = '→';
+          ring.appendChild(a);
+        }
+      });
+      $('#fcs-cycle').textContent = state.cycle;
+      $('#fcs-cur').textContent = nodes[targets[state.idx]].label;
+      $('#fcs-eq').textContent = eq[targets[state.idx]];
+    }
+    function step() {
+      state.idx += 1;
+      if (state.idx >= targets.length) { state.idx = 0; state.cycle += 1; }
+      render();
+    }
+    function stop() { if (state.timer) { clearInterval(state.timer); state.timer = null; } }
+
+    $('#fcs-step').addEventListener('click', function () {
+      stop(); state.playing = false; $('#fcs-play').classList.remove('on'); $('#fcs-play').textContent = '播放'; step();
+    });
+    $('#fcs-play').addEventListener('click', function () {
+      if (state.playing) { stop(); state.playing = false; this.classList.remove('on'); this.textContent = '播放'; return; }
+      state.playing = true; this.classList.add('on'); this.textContent = '暂停';
+      state.timer = setInterval(step, 1000);
+    });
+    $('#fcs-reset').addEventListener('click', function () {
+      stop(); state.playing = false; state.idx = 0; state.cycle = 1;
+      $('#fcs-play').classList.remove('on'); $('#fcs-play').textContent = '播放'; render();
+    });
+    render();
+  })();
+
+  /* =========================================================== 5. Rubin */
+  (function () {
+    var out = $('#rb-out'); if (!out) return;
+    var els = { m: $('#rb-m'), u: $('#rb-u'), b: $('#rb-b') };
+
+    function betacf(a, b, x) {
+      var MAXIT = 200, EPS = 3e-12, FPMIN = 1e-30;
+      var qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      d = 1 / d; var h = d;
+      for (var m = 1; m <= MAXIT; m++) {
+        var m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN;
+        c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; var del = d * c; h *= del;
+        if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+    function betai(a, b, x) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var bt = Math.exp(Math.log(Math.max(1e-300, 1)) + lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+      if (x < (a + 1) / (a + b + 2)) return bt * betacf(a, b, x) / a;
+      return 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+    function lgamma(x) {
+      var c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+      var y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+      var ser = 1.000000000190015;
+      for (var j = 0; j < 6; j++) ser += c[j] / ++y;
+      return -tmp + Math.log(2.5066282746310005 * ser / x);
+    }
+    function tCDF(t, df) {
+      var x = df / (df + t * t);
+      var p = 0.5 * betai(df / 2, 0.5, x);
+      return t > 0 ? 1 - p : p;
+    }
+    function tQuant(p, df) {
+      var lo = 0, hi = 20;
+      for (var i = 0; i < 120; i++) {
+        var mid = (lo + hi) / 2;
+        if (tCDF(mid, df) < p) lo = mid; else hi = mid;
+      }
+      return (lo + hi) / 2;
+    }
+
+    function compute() {
+      var m = +els.m.value, U = +els.u.value, B = +els.b.value;
+      var T = U + (1 + 1 / m) * B;
+      var se = Math.sqrt(T);
+      var fmi = B > 0 ? (1 + 1 / m) * B / T : 0;
+      var re = 1 / (1 + fmi / m);
+      var df = B > 0 ? (m - 1) * Math.pow(U / ((1 + 1 / m) * B), 2) : Infinity;
+      var half = df === Infinity ? 1.959964 * se : tQuant(0.975, df) * se;
+      return { m: m, U: U, B: B, T: T, se: se, fmi: fmi, re: re, df: df, half: half, need: 1 + 100 * fmi * fmi };
+    }
+
+    function render() {
+      var r = compute();
+      $('#rb-m-v').textContent = r.m;
+      $('#rb-u-v').textContent = r.U.toFixed(2);
+      $('#rb-b-v').textContent = r.B.toFixed(3);
+      var cards = [
+        ['点估计 Q̄', '0.000', '示例固定值', ''],
+        ['总方差 T', r.T.toFixed(4), 'Ū + (1+1/m)B', ''],
+        ['标准误', r.se.toFixed(4), '√T', ''],
+        ['自由度 ν', r.df === Infinity ? '∞' : r.df.toFixed(1), 'B=0 时为 ∞', ''],
+        ['95% CI 半宽', r.half.toFixed(4), 't(0.975, ν)·SE', ''],
+        ['FMI γ', r.fmi.toFixed(3), '(1+1/m)B / T', 'hi'],
+        ['相对效率', r.re.toFixed(3), '1 / (1+γ/m)', ''],
+        ['建议 m（df≈100）', Math.ceil(r.need).toString(), '1 + 100·γ²', '']
+      ];
+      out.innerHTML = cards.map(function (c) {
+        return '<div class="rb-card ' + c[3] + '"><div class="k">' + c[0] + '</div><div class="v">' + c[1] +
+          '</div><div class="s">' + c[2] + '</div></div>';
+      }).join('');
+    }
+    Object.keys(els).forEach(function (k) { els[k].addEventListener('input', render); });
+    $('#rubin-reset').addEventListener('click', function () {
+      els.m.value = 20; els.u.value = 0.12; els.b.value = 0.06; render();
+    });
+    render();
+  })();
+
+  /* ======================================================== 6. tipping */
+  (function () {
+    var cv = $('#c-tip'); if (!cv || !window.MI_DATA) return;
+    var curve = window.MI_DATA.delta_curve;
+    var tip = window.MI_DATA.tip;
+    var slider = $('#tip-d');
+    var state = { d: 0 };
+
+    function pct(x) { return x < 0.001 ? '&lt;0.001' : x.toFixed(3); }
+    function at(d) {
+      var best = curve[0];
+      curve.forEach(function (p) { if (Math.abs(p.d - d) < Math.abs(best.d - d)) best = p; });
+      return best;
+    }
+    function draw() {
+      var s = setup(cv, 340), ctx = s.ctx, W = s.w, H = s.h;
+      var padL = 54, padR = 18, padT = 20, padB = 48;
+      var iw = W - padL - padR, ih = H - padT - padB;
+      var xmax = 10, yt = Math.pow(0.72, 1 / 3);
+      var sx = function (d) { return padL + d / xmax * iw; };
+      var sy = function (p) { return padT + (1 - Math.pow(Math.min(p, 0.72), 1 / 3) / yt) * ih; };
+
+      ctx.strokeStyle = C.soft; ctx.lineWidth = 1;
+      [0.01, 0.05, 0.1, 0.3, 0.7].forEach(function (p) {
+        ctx.beginPath(); ctx.moveTo(padL, sy(p)); ctx.lineTo(padL + iw, sy(p)); ctx.stroke();
+        ctx.fillStyle = C.faint; ctx.font = '10.5px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+        ctx.textAlign = 'right'; ctx.fillText(p === 0.01 ? '0.01' : p.toString(), padL - 8, sy(p) + 4);
+      });
+      axis(ctx, padL, padT, padL + iw, padT + ih);
+      ctx.strokeStyle = C.cav; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, sy(0.05)); ctx.lineTo(padL + iw, sy(0.05)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.cav; ctx.textAlign = 'left'; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.fillText('p = 0.05', padL + 8, sy(0.05) - 6);
+
+      ctx.strokeStyle = C.emerald; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      curve.forEach(function (p, i) {
+        if (i === 0) ctx.moveTo(sx(p.d), sy(p.p)); else ctx.lineTo(sx(p.d), sy(p.p));
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(sx(tip), padT); ctx.lineTo(sx(tip), padT + ih); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.font = '600 11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.fillText('δ* = ' + tip.toFixed(1), sx(tip), padT - 8);
+
+      var cur = at(state.d);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx(state.d), padT); ctx.lineTo(sx(state.d), padT + ih); ctx.stroke();
+      ctx.fillStyle = cur.p >= 0.05 ? C.bad : C.accent;
+      ctx.beginPath(); ctx.arc(sx(state.d), sy(cur.p), 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = C.faint; ctx.font = '11px -apple-system,"Segoe UI","PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      [0, 2, 4, 6, 8, 10].forEach(function (d) { ctx.fillText(String(d), sx(d), padT + ih + 18); });
+      ctx.fillText('δ（试验组脱落者额外恶化，分）', padL + iw / 2, H - 10);
+      ctx.save(); ctx.translate(14, padT + ih / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText('p 值（立方根刻度）', 0, 0); ctx.restore();
+
+      $('#tip-d-v').textContent = state.d.toFixed(1);
+      $('#tip-q').textContent = cur.q.toFixed(2);
+      $('#tip-ci').textContent = '[' + cur.lo.toFixed(2) + ', ' + cur.hi.toFixed(2) + ']';
+      var pe = $('#tip-p');
+      pe.innerHTML = pct(cur.p);
+      pe.style.color = cur.p >= 0.05 ? C.bad : C.emerald;
+    }
+    slider.addEventListener('input', function () { state.d = +slider.value; draw(); });
+    $('#tip-reset').addEventListener('click', function () { state.d = 0; slider.value = 0; draw(); });
+    draw();
+    window.addEventListener('resize', draw);
+  })();
+
+  /* ======================================================= code colouring */
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  var KW = /\b(proc|data|run|quit|var|class|model|by|ods|output|close|set|if|then|else|do|end|retain|array|keep|drop|merge|where|libname|nimpute|seed|monotone|fcs|mcmc|mnar|adjust|shift|adjustobs|modeleffects|edf|parms|repeated|subject|type|lsmeans|diff|solution|noprint|plots|nbiter|niter|displaypattern|first|last|graphics|on|off)\b|%(?:macro|mend|let|do|end|while|scan|eval|put|if|then|else)\b/gi;
+
+  function paint() {
+    $$('pre code').forEach(function (code) {
+      if (code.getAttribute('data-painted')) return;
+      var raw = code.textContent;
+      var isR = code.classList.contains('r') || code.getAttribute('data-lang') === 'r';
+      if (isR) {
+        // R: keep `#` comments intact, highlight keywords only outside them
+        code.innerHTML = raw.split(/(#[^\n]*)/g).map(function (p) {
+          if (p.charAt(0) === '#') return '<span class="cm">' + escapeHtml(p) + '</span>';
+          return escapeHtml(p).replace(KW, function (m) { return '<span class="kw">' + m + '</span>'; });
+        }).join('');
+      } else {
+        var parts = raw.split(/(\/\*[\s\S]*?\*\/)/g);
+        code.innerHTML = parts.map(function (p) {
+          if (p.indexOf('/*') === 0) return '<span class="cm">' + escapeHtml(p) + '</span>';
+          return escapeHtml(p).replace(KW, function (m) { return '<span class="kw">' + m + '</span>'; });
+        }).join('');
+      }
+      code.setAttribute('data-painted', '1');
+    });
+  }
+
+  /* ---------- SAS / R code tabs ---------- */
+  function tabs() {
+    $$('[data-codetabs]').forEach(function (g) {
+      g.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('.ct-btn') : null;
+        if (!b || !g.contains(b)) return;
+        var id = b.getAttribute('data-pane');
+        Array.prototype.forEach.call(g.querySelectorAll('.ct-btn'), function (x) {
+          x.classList.toggle('on', x === b);
+        });
+        Array.prototype.forEach.call(g.querySelectorAll('.ct-pane'), function (x) {
+          x.classList.toggle('on', x.id === id);
+        });
+      });
+    });
+  }
+
+  function init() { palette(); paint(); tabs(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+
+<!-- @@SPN-SHELL:JS:BEGIN@@ -->
+<script id="spn-shell-js">
+/* ==========================================================================
+   SAS Pattern Note — contents shell behaviour
+   1. builds the table of contents from .page h2 / h3 (no hand-maintained list)
+   2. highlights the heading you are reading
+   3. shows / hides the panel; the choice is remembered
+   Idempotent and dependency-free. Safe to refresh by re-running the injector.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var HIDDEN = 'spn-hidden';
+  var KEY = 'spn.toc.hidden';
+  var NARROW = 1080;
+
+  var body = document.body;
+  var toggle = document.querySelector('.spn-toggle');
+  var toc = document.querySelector('.spn-toc');
+  var nav = document.querySelector('.spn-toc-nav');
+  var scrim = document.querySelector('.spn-scrim');
+  if (!toggle || !toc || !nav) return;
+
+  /* ---------- collect headings ---------- */
+  var heads = [].slice.call(document.querySelectorAll('.page h2, .page h3'))
+    .filter(function (h) { return !h.classList.contains('spn-skip'); });
+
+  if (!heads.length) {                 /* nothing to navigate: get out of the way */
+    toc.style.display = 'none';
+    toggle.style.display = 'none';
+    if (scrim) scrim.style.display = 'none';
+    return;
+  }
+
+  var used = {};
+  function slug(text) {
+    var base = text.toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim().replace(/\s+/g, '-').replace(/-+/g, '-');
+    if (!base) base = 'section';
+    var n = used[base] = (used[base] || 0) + 1;
+    return n > 1 ? base + '-' + n : base;
+  }
+  function label(h) {
+    var text = h.textContent.replace(/\s+/g, ' ').trim();
+    var num = h.querySelector('.n');                 /* the "1" / "2" run-in numeral */
+    if (num) {
+      var t = num.textContent.trim();
+      if (t && text.indexOf(t) === 0) text = t + ' ' + text.slice(t.length).trim();
+    }
+    return text;
+  }
+
+  var links = heads.map(function (h) {
+    if (!h.id) h.id = slug(label(h));
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = label(h);
+    a.className = h.tagName === 'H3' ? 'spn-h3' : 'spn-h2';
+    nav.appendChild(a);
+    return a;
+  });
+
+  /* ---------- show / hide ---------- */
+  var lbl = toggle.querySelector('.lbl');
+  function paint() {
+    var hidden = body.classList.contains(HIDDEN);
+    if (lbl) lbl.textContent = hidden ? 'Contents' : 'Hide contents';
+    toggle.setAttribute('aria-expanded', String(!hidden));
+    if (scrim) scrim.setAttribute('aria-hidden', String(hidden));
+  }
+  function setHidden(v, remember) {
+    body.classList.toggle(HIDDEN, !!v);
+    paint();
+    if (remember) { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} }
+  }
+  toggle.addEventListener('click', function () {
+    setHidden(!body.classList.contains(HIDDEN), true);
+  });
+  if (scrim) scrim.addEventListener('click', function () { setHidden(true, true); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !body.classList.contains(HIDDEN) && window.innerWidth <= NARROW) {
+      setHidden(true, true);
+    }
+  });
+  nav.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('a') && window.innerWidth <= NARROW) setHidden(true, true);
+  });
+
+  /* ---------- restore ---------- */
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  setHidden(saved === null ? window.innerWidth <= NARROW : saved === '1', false);
+
+  /* ---------- reading position ---------- */
+  var ticking = false;
+  function sync() {
+    ticking = false;
+    var y = window.pageYOffset || document.documentElement.scrollTop;
+    var current = 0, i;
+    for (i = 0; i < heads.length; i++) {
+      if (heads[i].getBoundingClientRect().top <= 96) { current = i; } else { break; }
+    }
+    if (window.innerHeight + y >= document.documentElement.scrollHeight - 4) {
+      current = heads.length - 1;
+    }
+    for (i = 0; i < links.length; i++) links[i].classList.toggle('active', i === current);
+
+    if (!body.classList.contains(HIDDEN)) {              /* keep it in view inside the panel */
+      var el = links[current];
+      var top = el.offsetTop, view = toc.clientHeight;
+      if (top < toc.scrollTop + 24) toc.scrollTop = Math.max(0, top - 24);
+      else if (top + el.offsetHeight > toc.scrollTop + view - 40) toc.scrollTop = top - view + 80;
+    }
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(sync); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  sync();
+})();
+</script>
+<!-- @@SPN-SHELL:JS:END@@ -->
+</body>
+</html>
